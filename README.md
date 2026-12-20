@@ -23,8 +23,10 @@ Ask Claude (in a Claude Code thread that has this repository):
 
 What Claude does:
 
-1. Reads the artifact (https://claude.ai/artifact/3cRU7Hpy83yVDEJKtGrGKY)
-   and saves the whole page over `source/artifact.html`.
+1. Saves the artifact's page (https://claude.ai/artifact/3cRU7Hpy83yVDEJKtGrGKY,
+   slug 15246349-0627-4f8f-94dc-3610fc0615c7) as a file with the artifacts
+   `read_file` tool using `paths: ["index.html"]`, and copies that file over
+   `source/artifact.html`. Don't retype it.
 2. Runs `python3 scripts/build.py` and checks it printed no WARNING lines.
 3. Commits and pushes to `main`. GitHub Pages republishes in a minute or two.
 
