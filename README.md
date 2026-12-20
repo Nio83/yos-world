@@ -1,0 +1,38 @@
+# Yo's World website
+
+The game lives in a Claude artifact, where Reece changes it by asking Claude.
+This repository is the copy that runs on its own website, so it opens on the
+iPhone Home Screen as a full-screen app with no Claude bar on top.
+
+Live site: https://nio83.github.io/yos-world/
+
+## Files
+
+- `source/artifact.html`: an exact copy of the Claude artifact's page.
+- `scripts/build.py`: makes `index.html` from it. It adds the Home Screen app
+  pieces (icon, full screen, no browser bars) and rewords four lines of the
+  guide. The game code is not changed.
+- `index.html`: the page the website serves. Don't edit it by hand.
+- `manifest.webmanifest`, `icons/`: the app name and icon.
+- `scripts/make_icons.py`: redraws the icon.
+
+## Updating the website after a change in Claude
+
+Ask Claude (in a Claude Code thread that has this repository):
+"Put the latest Yo's World artifact on the website."
+
+What Claude does:
+
+1. Reads the artifact (https://claude.ai/artifact/3cRU7Hpy83yVDEJKtGrGKY)
+   and saves the whole page over `source/artifact.html`.
+2. Runs `python3 scripts/build.py` and checks it printed no WARNING lines.
+3. Commits and pushes to `main`. GitHub Pages republishes in a minute or two.
+
+On the phone, close the Yo's World app fully (swipe it away) and reopen it to
+get the new version.
+
+## Saved progress
+
+The game saves on the phone, per web address and per app. The website, the
+Home Screen app and the Claude artifact each keep their own save, so progress
+made in one does not show in the others.
