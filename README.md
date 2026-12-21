@@ -15,6 +15,8 @@ Live site: https://nio83.github.io/yos-world/
 - `index.html`: the page the website serves. Don't edit it by hand.
 - `manifest.webmanifest`, `icons/`: the app name and icon.
 - `scripts/make_icons.py`: redraws the icon.
+- `assets/ferrari.glb`: the Ferrari 458 model used in the game.
+- `vendor/`: the local Three.js loaders and Draco decoder for that model.
 
 ## Updating the website after a change in Claude
 
