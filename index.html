@@ -29,13 +29,13 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:absolute;pointer-events:none}
 .hud>*{pointer-events:auto}
-#top{top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;display:flex;gap:8px;align-items:center}
+#top{top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 8px);display:flex;gap:8px;align-items:center}
 .pill{background:rgba(255,255,255,.85);color:#141a33;border-radius:999px;padding:0 10px;min-height:34px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 #board{display:flex;gap:1px;flex-wrap:wrap;max-width:140px}
 #board svg{width:18px;height:18px}
 #fs{margin-left:auto}
 #gear{border:0;background:rgba(20,26,51,.55);color:#fff;border-radius:50%;width:40px;height:40px;padding:0;display:grid;place-items:center}
-#quest{top:calc(env(safe-area-inset-top) + 50px);left:8px;right:100px;background:rgba(255,255,255,.88);color:#141a33;border-radius:14px;padding:5px 10px;box-shadow:0 2px 0 rgba(0,0,0,.12);display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+#quest{top:calc(env(safe-area-inset-top) + 50px);left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 100px);background:rgba(255,255,255,.88);color:#141a33;border-radius:14px;padding:5px 10px;box-shadow:0 2px 0 rgba(0,0,0,.12);display:flex;gap:8px;align-items:flex-start;cursor:pointer}
 #quest.mini{right:auto;max-width:calc(100% - 108px)}
 #quest.mini #qt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #quest.mini small{display:none}
@@ -43,9 +43,9 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 #quest small{display:block;font-weight:700;color:#1a3fd0;font-size:13px;margin-top:1px}
 #sayit{display:none}
 #sayit{border:0;background:var(--blue);color:#fff;border-radius:10px;min-height:40px;padding:0 10px;font-size:14px;flex:none}
-#mini{pointer-events:auto;top:calc(env(safe-area-inset-top) + 50px);right:8px;width:84px;height:84px;border-radius:12px;border:2px solid #fff;opacity:.92;box-shadow:0 3px 0 rgba(0,0,0,.2);background:#5cb848;transition:width .2s,height .2s}
+#mini{pointer-events:auto;top:calc(env(safe-area-inset-top) + 50px);right:calc(env(safe-area-inset-right) + 8px);width:84px;height:84px;border-radius:12px;border:2px solid #fff;opacity:.92;box-shadow:0 3px 0 rgba(0,0,0,.2);background:#5cb848;transition:width .2s,height .2s}
 #mini.big{width:min(92vw,420px);height:min(92vw,420px)}
-#bat{font-size:11px!important;padding:2px 6px!important;top:calc(env(safe-area-inset-top) + 140px);right:8px;width:84px;display:none;background:rgba(255,255,255,.95);border-radius:12px;padding:4px 8px;color:#141a33;font-size:13px;font-weight:800}
+#bat{font-size:11px!important;padding:2px 6px!important;top:calc(env(safe-area-inset-top) + 140px);right:calc(env(safe-area-inset-right) + 8px);width:84px;display:none;background:rgba(255,255,255,.95);border-radius:12px;padding:4px 8px;color:#141a33;font-size:13px;font-weight:800}
 #bat.on{display:block}
 #bat i{display:block;height:10px;border-radius:5px;background:#ddd;overflow:hidden;margin-top:2px}
 #bat b{display:block;height:100%;background:var(--grn);width:100%}
@@ -57,30 +57,29 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 #chg i{display:block;height:26px;border-radius:13px;background:#3a4166;overflow:hidden;border:2px solid #fff}
 #chg u{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,#2fbf4a 0 14px,#5be06f 14px 28px);background-size:40px 100%;animation:chgm 1s linear infinite;transition:width .2s}
 @keyframes chgm{to{background-position:40px 0}}
-#ctrl{left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 6px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#ctrl{inset:0;pointer-events:none}
 #ctrl>*{pointer-events:auto}
-#pal{display:none;gap:6px;overflow-x:auto;padding:6px;background:rgba(255,255,255,.92);border-radius:16px;scrollbar-width:none}
+#pal{display:none;gap:6px;overflow-x:auto;padding:6px;background:rgba(255,255,255,.92);border-radius:16px;scrollbar-width:none;position:absolute;left:calc(env(safe-area-inset-left) + 132px);right:calc(env(safe-area-inset-right) + 100px);bottom:calc(env(safe-area-inset-bottom) + 10px)}
 #pal.on{display:flex}
 #pal button{flex:none;min-width:44px;height:44px;border-radius:12px;border:3px solid transparent;font-size:14px;font-weight:800;background:#eef1f8;color:#141a33;padding:0 8px;line-height:1}
 #pal button.sw{width:44px;padding:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
 #pal button.on{border-color:#141a33}
 #pal button.lock{opacity:.45}
 #pal button small{display:block;font-size:11px;font-weight:700}
-#mid{display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
-#mid>*{pointer-events:auto}
-#joy{width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);position:relative;touch-action:none}
+#joy{position:absolute;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 10px);width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 0 rgba(0,0,0,.2)}
-#btns{display:grid;grid-template-columns:auto auto;gap:8px;align-items:end;justify-items:center}
+#btns{position:absolute;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 118px);display:flex;flex-direction:column;gap:8px;align-items:center}
+#game.driving #btns{bottom:calc(env(safe-area-inset-bottom) + 68px)}
 #btns button{border:0;border-radius:50%;font-weight:800;box-shadow:0 5px 0 rgba(0,0,0,.22);line-height:1.05;padding:4px}
-#act{width:84px;height:84px;background:var(--grn);color:#fff;font-size:16px;grid-column:2}
-#act2{width:60px;height:60px;background:var(--yel);color:#141a33;font-size:15px;grid-column:1;grid-row:1}
-#jump{width:60px;height:60px;background:rgba(255,255,255,.85);color:#141a33;font-size:14px;grid-column:1;grid-row:2}
+#act{width:84px;height:84px;background:var(--grn);color:#fff;font-size:16px}
+#act2{width:60px;height:60px;background:var(--yel);color:#141a33;font-size:15px}
 #btns button[hidden]{display:none}
-#modes{display:flex;gap:6px}
-#modes button{flex:1;border:0;border-radius:12px;min-height:40px;font-size:15px;font-weight:800;background:rgba(255,255,255,.8);color:#141a33;box-shadow:0 4px 0 rgba(0,0,0,.18)}
-#modes button.on{background:var(--blue);color:#fff}
-#modes button[hidden]{display:none}
-#mOut{background:var(--red)!important;color:#fff!important}
+#side{position:absolute;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#side>*{pointer-events:auto}
+#side button{border:0;border-radius:14px;min-width:76px;min-height:46px;padding:0 12px;font-size:16px;font-weight:800;background:rgba(255,255,255,.88);color:#141a33;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+#side button.on{background:var(--blue);color:#fff}
+#side button[hidden]{display:none}
+#mOut{background:var(--red)!important;color:#fff!important;min-width:92px}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:#1a3fd0;color:#fff;font-size:28px;font-weight:800;text-align:center;padding:20px;z-index:3}
 #load small{display:block;font-size:17px;font-weight:600;opacity:.85}
 .cf{position:fixed;top:-20px;width:14px;height:10px;border-radius:2px;animation:fall 1.6s ease-in forwards;pointer-events:none;z-index:20}
@@ -119,17 +118,18 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:3px}
 .pr{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:14px;padding:10px 12px;margin:8px 0}
 .pr q{flex:1;quotes:none}
 small{color:var(--mut)}
+@media (max-width:700px) and (min-height:521px){
+ #pal{left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 136px)}
+}
 @media (max-height:520px){
- #ctrl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:6px 10px}
- #pal{grid-column:1/-1;grid-row:1}
- #mid{display:contents}
- #joy{grid-column:1;grid-row:2;width:96px;height:96px}
+ #joy{width:96px;height:96px}
  #knob{width:42px;height:42px;margin:-21px 0 0 -21px}
- #btns{grid-column:3;grid-row:2}
- #modes{grid-column:2;grid-row:2;align-self:end;max-width:420px;justify-self:center;width:100%}
- #modes button{min-height:36px;font-size:14px}
+ #pal{left:calc(env(safe-area-inset-left) + 112px);right:calc(env(safe-area-inset-right) + 92px);bottom:calc(env(safe-area-inset-bottom) + 8px)}
+ #btns{bottom:calc(env(safe-area-inset-bottom) + 104px)}
+ #game.driving #btns{bottom:calc(env(safe-area-inset-bottom) + 58px)}
+ #side button{min-width:70px;min-height:40px;font-size:14px}
  #act{width:70px;height:70px;font-size:14px}
- #act2,#jump{width:52px;height:52px;font-size:12px}
+ #act2{width:52px;height:52px;font-size:12px}
  #quest{top:calc(env(safe-area-inset-top) + 44px);right:auto;max-width:60%}
  #mini{top:calc(env(safe-area-inset-top) + 44px);width:70px;height:70px}
  #bat{top:calc(env(safe-area-inset-top) + 118px);width:70px}
@@ -163,12 +163,10 @@ html,body{overscroll-behavior:none}
 <div class="hud" id="chg"><b>Charging <span id="chgp">0</span>%</b><i><u id="chgb"></u></i></div>
 <div class="hud" id="ctrl">
  <div id="pal"></div>
- <div id="mid">
-  <div id="joy" aria-label="Joystick"><div id="knob"></div></div>
-  <div id="btns"><button id="act2" hidden></button><button id="act" hidden></button><button id="jump">Jump</button></div>
- </div>
- <div id="modes">
-  <button id="mWalk" class="on">Walk</button><button id="mBuild">Build</button><button id="mSmash">Smash</button><button id="mBook">Book</button><button id="mOut" hidden>Get out of truck</button>
+ <div id="joy" aria-label="Joystick"><div id="knob"></div></div>
+ <div id="btns"><button id="act2" hidden></button><button id="act" hidden></button></div>
+ <div id="side">
+  <button id="mBuild">Build</button><button id="mSmash">Smash</button><button id="mOut" hidden>Get out</button>
  </div>
 </div>
 <div id="load">Loading Yo's World<small>Building the blocks...</small></div>
@@ -178,7 +176,7 @@ html,body{overscroll-behavior:none}
 <h2>Reece, you can change this world just by talking</h2>
 <p>Nobody wrote code by hand. Your dad described what Yo loves, and Claude built this whole 3D world. You can do the same: say what you want, and Claude builds it.</p>
 <h3>How Yo plays</h3>
-<p>The quest at the top shrinks to one line after a few seconds; tap it to see all of it and hear it read out loud. The joystick walks. Drag anywhere on the world to look around, pinch to zoom. Tap the ground to walk there. To drive, push the joystick the way you want the truck to go. The big green button changes to whatever is close by: Drive, Catch, Turn on, Help, Cut tree. Walk up to a tree and tap Cut tree, or tap Smash and then tap the tree. Build puts a brick where you tap (or a whole staircase, bridge or house). Smash knocks bricks down, and every brick you smash goes into your pile to build with. The map in the corner shows TVs, people who need help and the next quest. Tap it to make it bigger.</p>
+<p>The quest at the top shrinks to one line after a few seconds; tap it to see all of it and hear it read out loud. The joystick walks. Drag anywhere on the world to look around, pinch to zoom. Tap the ground to walk there. To drive, push the joystick the way you want the truck to go. The big green button changes to whatever is close by: Drive, Catch, Turn on, Help, Cut tree. Walk up to a tree and tap Cut tree, or tap Smash and then tap the tree. Tap Build or Smash on the right to start, and tap the same button again to go back to walking. Build puts a brick where you tap (or a whole staircase, bridge or house). Smash knocks bricks down, and every brick you smash goes into your pile to build with. The map in the corner shows TVs, people who need help and the next quest. Tap it to make it bigger.</p>
 <h3>What's in Yo's World</h3>
 <p>13 quests that each earn a star: drive and charge the Cybertruck, smash a brick wall, find TVs showing No Signal (some need their lost power plug), catch 7 kinds of bugs with his Zevo bug light for the bug book, and rescue three people: one on a tall tower (build stairs), one on an island (build a bridge) and one locked in a brick garage (smash in). After that, new quests keep coming.</p>
 <h3>How to change it</h3>
@@ -211,7 +209,7 @@ html,body{overscroll-behavior:none}
 <p style="font-size:14px">For the most natural voice, download one on the iPhone: Settings, Accessibility, Read &amp; Speak (or Spoken Content), Voices, English, then Ava (Premium) or Zoe (Premium). Then reload this page.</p>
 <label class="tg">Calm mode (slower, quieter, no confetti)<input type="checkbox" id="o-calm"></label>
 <p style="margin-top:12px">Stars on the board: <b id="sn"></b>. Quests done: <b id="qn"></b>.</p>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sm" id="newboard">New star board</button><button class="sm" id="rebuild">Rebuild the world</button><button class="sm" id="wipe" style="background:var(--red)">Start over</button><button class="sm" id="howto">How to change this world</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sm" id="openBook">Bug book</button><button class="sm" id="newboard">New star board</button><button class="sm" id="rebuild">Rebuild the world</button><button class="sm" id="wipe" style="background:var(--red)">Start over</button><button class="sm" id="howto">How to change this world</button></div>
 <h3 style="margin-top:18px">Notes for Dad</h3>
 <p>Write down a glitch, an idea or a change you want. Notes stay on this phone until you copy them and send them in a text or email.</p>
 <div class="seg" id="fbk"><button data-v="Glitch" class="on">Glitch</button><button data-v="Idea">Idea</button><button data-v="Change">Change</button></div>
@@ -232,7 +230,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const calm=()=>S.calm;
 /* ================= world data ================= */
-const N=96,HM=24,NN=N*N,OLD_N=64,LAYOUT=2,TREE_N=42;
+const N=160,HM=24,NN=N*N,OLD_N=96,LAYOUT=2,TREE_N=88,TOWN_N=96,TOWN_TREES=42;
 const K=(x,y,z)=>(y*N+z)*N+x, kx=k=>k%N, kz=k=>Math.floor(k/N)%N, ky=k=>Math.floor(k/NN);
 const inb=(x,z)=>x>=0&&z>=0&&x<N&&z<N;
 const G=new Uint8Array(NN);
@@ -251,14 +249,19 @@ const PEOPLE=[{id:'tower',x:17,y:6,z:17,shirt:'#ff8a1f',t:'tall tower'},{id:'isl
 const CHARGER={x:40,z:40.2};
 const SPAWN={x:24.5,z:36.5}, TSPAWN={x:40.5,z:37.6,h:Math.PI};
 const MEADOW={x0:3,x1:28,z0:38,z1:72};
+const MEADOWS=[MEADOW,{x0:96,x1:116,z0:40,z1:74},{x0:8,x1:24,z0:96,z1:124},{x0:132,x1:154,z0:96,z1:124}];
 const PLAZA_BOX={x0:36,x1:44,z0:36,z1:44};
 const ROADS=[
  {x0:0,x1:N-1,z0:27,z1:34,dir:'ew'},
  {x0:27,x1:34,z0:0,z1:N-1,dir:'ns'},
  {x0:43,x1:50,z0:2,z1:26,dir:'ns'},
  {x0:80,x1:87,z0:0,z1:N-1,dir:'ns'},
- {x0:0,x1:N-1,z0:80,z1:87,dir:'ew'}
+ {x0:0,x1:N-1,z0:80,z1:87,dir:'ew'},
+ {x0:120,x1:127,z0:0,z1:N-1,dir:'ns'},
+ {x0:0,x1:N-1,z0:128,z1:135,dir:'ew'}
 ];
+const PILES=[[24,22],[10,22],[36,48],[60,10],[22,8],[8,58],[20,14],[70,20],[18,74],[72,70]];
+const EXTRA_PILES=[[100,20],[140,20],[110,50],[140,100],[20,110],[50,140],[100,140],[140,145]];
 const onRoad=(x,z)=>ROADS.some(r=>x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1);
 const roadHits=(x,z)=>ROADS.filter(r=>x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1).length;
 const treePos=[], sandCells=[];
@@ -269,7 +272,7 @@ function genGround(){
   let t=GR;const d=((x+.5-48)/9)**2+((z+.5-48)/7)**2;
   if(d<1)t=WATER;else if(d<1.35)t=SAND;
   if(Math.hypot(x+.5-48.5,z+.5-48.5)<2.1)t=ISLE;
-  if(t===GR&&x>=MEADOW.x0&&x<=MEADOW.x1&&z>=MEADOW.z0&&z<=MEADOW.z1)t=MEAD;
+  if(t===GR&&MEADOWS.some(m=>x>=m.x0&&x<=m.x1&&z>=m.z0&&z<=m.z1))t=MEAD;
   if(x>=PLAZA_BOX.x0&&x<=PLAZA_BOX.x1&&z>=PLAZA_BOX.z0&&z<=PLAZA_BOX.z1)t=PLAZA;
   if(onRoad(x,z))t=ROAD;
   G[z*N+x]=t;if(t===SAND)sandCells.push([x,z]);
@@ -287,25 +290,31 @@ function seedBlocks(){
  // houses in town
  const houses=[[39,5,2],[39,15,0],[55,5,1],[55,15,6],[39,-1,3]];
  for(const[hx,hz,c]of houses){if(hz<0)continue;for(const[a,y,b,t]of PRE.house.cells(c))put(hx+a,y,hz+b,t)}
- // brick piles to smash
- for(const[px,pz]of[[24,22],[10,22],[36,48],[60,10],[22,8],[8,58],[20,14],[70,20],[18,74],[72,70]])for(let y=0;y<2;y++)for(const[dx,dz]of[[0,0],[1,0],[0,1],[1,1]])put(px+dx,y,pz+dz,Math.floor(r()*8),'pile');
- // trees
+ // brick piles to smash (original town piles first so saved smash diffs still match)
+ const putPile=(px,pz)=>{for(let y=0;y<2;y++)for(const[dx,dz]of[[0,0],[1,0],[0,1],[1,1]])put(px+dx,y,pz+dz,Math.floor(r()*8),'pile')};
+ for(const[px,pz]of PILES)putPile(px,pz);
+ // trees: keep the original 96-town placement, then fill the expanded land
  const avoid=[[SPAWN.x,SPAWN.z,4],[TSPAWN.x,TSPAWN.z,5],[TOWER.x,TOWER.z,7],[CHARGER.x,CHARGER.z,6],...TVS.map(t=>[t.x,t.z,6]),...TVS.filter(t=>t.plug).map(t=>[t.plug[0],t.plug[1],3]),[60.5,40.5,6]];
  let tries=0;treePos.length=0;
- while(treePos.length<TREE_N&&tries++<8000){
-  const x=2+Math.floor(r()*(N-4)),z=2+Math.floor(r()*(N-4));
-  let ok=true;
-  for(let dz=-2;dz<=2&&ok;dz++)for(let dx=-2;dx<=2&&ok;dx++){const g=gat(x+dx,z+dz);if(g!==GR&&g!==MEAD)ok=false;for(let y=0;y<4;y++)if(solid(x+dx,y,z+dz))ok=false}
-  if(!ok)continue;
-  if(gat(x,z)===MEAD&&r()<.6)continue;
-  if(avoid.some(([ax,az,ad])=>Math.hypot(ax-x,az-z)<ad))continue;
-  if(treePos.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<6))continue;
-  treePos.push([x,z]);
-  const h=3+Math.floor(r()*2);
-  for(let y=0;y<h;y++)put(x,y,z,WOOD);
-  for(let y=h;y<h+2;y++)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)put(x+dx,y,z+dz,LEAF);
-  put(x,h+2,z,LEAF);
- }
+ const plantTrees=(want,span,limit)=>{
+  while(treePos.length<want&&tries++<limit){
+   const x=2+Math.floor(r()*(span-4)),z=2+Math.floor(r()*(span-4));
+   let ok=true;
+   for(let dz=-2;dz<=2&&ok;dz++)for(let dx=-2;dx<=2&&ok;dx++){const g=gat(x+dx,z+dz);if(g!==GR&&g!==MEAD)ok=false;for(let y=0;y<4;y++)if(solid(x+dx,y,z+dz))ok=false}
+   if(!ok)continue;
+   if(gat(x,z)===MEAD&&r()<.6)continue;
+   if(avoid.some(([ax,az,ad])=>Math.hypot(ax-x,az-z)<ad))continue;
+   if(treePos.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<6))continue;
+   treePos.push([x,z]);
+   const h=3+Math.floor(r()*2);
+   for(let y=0;y<h;y++)put(x,y,z,WOOD);
+   for(let y=h;y<h+2;y++)for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)put(x+dx,y,z+dz,LEAF);
+   put(x,h+2,z,LEAF);
+  }
+ };
+ plantTrees(TOWN_TREES,TOWN_N,8000);
+ for(const[px,pz]of EXTRA_PILES)putPile(px,pz);
+ tries=0;plantTrees(TREE_N,N,16000);
  seedMap.clear();for(const[k,b]of blocks)seedMap.set(k,b.t);
 }
 function syncTrees(){for(let i=treePos.length-1;i>=0;i--){const[x,z]=treePos[i],b=blocks.get(K(x,0,z));if(!b||b.t!==WOOD)treePos.splice(i,1)}}
@@ -351,7 +360,7 @@ let S=S0();
 function keyFrom(k,n){const nn=n*n;return[k%n,Math.floor(k/nn),Math.floor(k/n)%n]}
 function remapKey(k,fromN){const[x,y,z]=keyFrom(+k,fromN);if(x<0||z<0||x>=N||z>=N||y<0||y>=HM)return null;return K(x,y,z)}
 function migrateSave(o){
- const fromN=o.n||OLD_N;
+ const fromN=o.n||OLD_N; // live 96-world saves; older 64-world saves still carry n:64
  if(fromN!==N){
   const add={},del=[];
   for(const k in o.add||{}){const nk=remapKey(k,fromN);if(nk!=null)add[nk]=o.add[k]}
@@ -391,8 +400,8 @@ R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFShadowMap;
 const pmrem=new THREE.PMREMGenerator(R3);
 const scene=new THREE.Scene();
 scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
-const SKY=new THREE.Color('#9fd8ff');scene.background=SKY;scene.fog=new THREE.Fog(SKY,58,148);
-const cam=new THREE.PerspectiveCamera(55,1,.1,280);
+const SKY=new THREE.Color('#9fd8ff');scene.background=SKY;scene.fog=new THREE.Fog(SKY,78,198);
+const cam=new THREE.PerspectiveCamera(55,1,.1,360);
 scene.add(new THREE.HemisphereLight('#ffffff','#5a7a3a',1.25));
 const sun=new THREE.DirectionalLight('#fff4dc',1.9);
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
@@ -591,7 +600,7 @@ function spawnBug(){
  const sp=pickSpecies();let x,z;
  if(sp.hab==='lake'){const c=pick(sandCells);x=c[0]+.5;z=c[1]+.5}
  else if(sp.hab==='trees'&&treePos.length){const t=pick(treePos);x=t[0]+.5+(Math.random()*4-2);z=t[1]+.5+(Math.random()*4-2)}
- else{x=MEADOW.x0+1+Math.random()*(MEADOW.x1-MEADOW.x0-2);z=MEADOW.z0+1+Math.random()*(MEADOW.z1-MEADOW.z0-2)}
+ else{const m=pick(MEADOWS);x=m.x0+1+Math.random()*(m.x1-m.x0-2);z=m.z0+1+Math.random()*(m.z1-m.z0-2)}
  const g=makeBug(sp);scene.add(g);BUGS.push({sp,g,x,z,hx:x,hz:z,tx:x,tz:z,y:1,ph:Math.random()*6,dead:0});
 }
 
@@ -731,8 +740,8 @@ let speakLater='';
 
 /* ================= actions ================= */
 let mode='walk',driving=false,walkT=null,idle=0,clock=0;
-function setMode(m){mode=m;['Walk','Build','Smash'].forEach(n=>$('#m'+n).classList.toggle('on',mode===n.toLowerCase()));$('#pal').classList.toggle('on',mode==='build');if(m==='build')toast(S.pre?'Tap where you want the '+PRE[S.pre].n.toLowerCase():'Tap to put a brick',true);if(m==='smash')toast('Tap a brick or a tree to smash it',true)}
-$('#mWalk').onclick=()=>{sfx.click();setMode('walk')};$('#mBuild').onclick=()=>{sfx.click();setMode('build')};$('#mSmash').onclick=()=>{sfx.click();setMode('smash')};
+function setMode(m){mode=m;$('#mBuild').classList.toggle('on',mode==='build');$('#mSmash').classList.toggle('on',mode==='smash');$('#pal').classList.toggle('on',mode==='build');if(m==='build')toast(S.pre?'Tap where you want the '+PRE[S.pre].n.toLowerCase():'Tap to put a brick',true);if(m==='smash')toast('Tap a brick or a tree to smash it',true)}
+$('#mBuild').onclick=()=>{sfx.click();setMode(mode==='build'?'walk':'build')};$('#mSmash').onclick=()=>{sfx.click();setMode(mode==='smash'?'walk':'smash')};
 const isLocked=pr=>pr.u?!S.U[pr.u]:S.total<pr.need;
 function drawPal(){
  const c=COLS.map((cc,i)=>`<button class="sw${!S.pre&&S.sel===i?' on':''}" data-c="${i}" style="background:${cc[1]}" aria-label="${cc[0]} brick"></button>`);
@@ -744,16 +753,15 @@ $('#pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  else{const id=b.dataset.p,pr=PRE[id];if(isLocked(pr)){toast(pr.u?`Finish more quests to unlock the ${pr.n.toLowerCase()}!`:`Earn ${pr.need} stars to unlock the ${pr.n.toLowerCase()}!`);return}S.pre=S.pre===id?null:id;if(S.pre)toast(id==='stairs'?'Stairs! Tap the side of something tall.':`${pr.n}! Tap where it goes.`,true)}
  drawPal();persist()});
 function doJump(){if(!driving&&P.gnd){P.vy=8.2;P.gnd=false;idle=0}}
-$('#jump').onclick=doJump;
 let acts=[null,null],actSig='';
 function setActs(a,b){const sig=(a?a.l:'')+'|'+(b?b.l:'');acts=[a,b];if(sig===actSig)return;actSig=sig;const A=$('#act'),B=$('#act2');A.hidden=!a;B.hidden=!b;if(a){A.textContent=a.l;A.style.background=a.c||''}if(b)B.textContent=b.l}
 $('#act').onclick=()=>{unlock();idle=0;acts[0]&&acts[0].f()};$('#act2').onclick=()=>{unlock();idle=0;acts[1]&&acts[1].f()};
 $('#mOut').onclick=()=>exitTruck();
-function enterTruck(V){T=V||TRK;driving=true;walkT=null;yo.g.visible=false;if(T.fer)S.F.droveF=1;else S.F.drove=1;setMode('walk');$('#modes').querySelectorAll('button').forEach(b=>b.hidden=b.id!=='mOut');$('#jump').hidden=true;$('#bat').classList.toggle('on',!T.fer);sfx.on();toast(T.fer?'Vroom! The Ferrari is fast!':'Vroom! Push the joystick the way you want to go.');checkQuest();persist()}
+function enterTruck(V){T=V||TRK;driving=true;walkT=null;yo.g.visible=false;if(T.fer)S.F.droveF=1;else S.F.drove=1;setMode('walk');$('#mBuild').hidden=true;$('#mSmash').hidden=true;$('#mOut').hidden=false;$('#game').classList.add('driving');$('#bat').classList.toggle('on',!T.fer);sfx.on();toast(T.fer?'Vroom! The Ferrari is fast!':'Vroom! Push the joystick the way you want to go.');checkQuest();persist()}
 function exitTruck(){
  const rx=Math.cos(T.h),rz=-Math.sin(T.h);
  for(const s of[1.9,-1.9,2.8,-2.8]){const x=T.x+rx*s,z=T.z+rz*s,f=floorUnder(x,z,1);if(f!==null&&canStand(x,z,f)){P.x=x;P.z=z;P.y=f;P.vy=0;break}}
- driving=false;T.v=0;T.charging=0;$('#chg').classList.remove('on');yo.g.visible=true;$('#modes').querySelectorAll('button').forEach(b=>b.hidden=b.id==='mOut');$('#jump').hidden=false;$('#bat').classList.remove('on');sfx.click();persist();
+ driving=false;T.v=0;T.charging=0;$('#chg').classList.remove('on');yo.g.visible=true;$('#mBuild').hidden=false;$('#mSmash').hidden=false;$('#mOut').hidden=true;$('#game').classList.remove('driving');$('#bat').classList.remove('on');sfx.click();persist();
 }
 function honk(){sfx.honk();S.C.honk++;checkQuest()}
 function catchBug(b){
@@ -1006,7 +1014,7 @@ function drawBook(){
  $('#bbody').innerHTML=h;
 }
 $('#btabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;btab=b.dataset.t;sfx.click();drawBook()});
-$('#mBook').onclick=()=>{sfx.click();drawBook();$('#book').classList.add('on')};$('#bdone').onclick=()=>$('#book').classList.remove('on');
+$('#openBook').onclick=()=>{sfx.click();drawBook();$('#set').classList.remove('on');$('#book').classList.add('on')};$('#bdone').onclick=()=>$('#book').classList.remove('on');
 function drawSet(){
  $('#lv').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.level));
  $('#gl').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.goal));
@@ -1063,7 +1071,7 @@ function start(d){
  window.claude?.hot?.snapshot?.(()=>snap());
  addEventListener('visibilitychange',()=>{if(document.hidden)doSave()});addEventListener('pagehide',doSave);
  $('#load').remove();requestAnimationFrame(loop);
- window.yoTest={S:()=>S,P,T:()=>T,tap:onTap,setMode,enterTruck,exitTruck,TRK,FER,applyUnlocks,cutTree,treePos,N,cam:(y,p,d)=>{camYaw=y;camPitch=p;camDist=d},tapW:(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(cam),r=cv.getBoundingClientRect();onTap(r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height)},tp:(x,z)=>{P.x=x;P.z=z;const f=floorUnder(x,z,30);P.y=f??0},drive:(x,z,h)=>{T.x=x;T.z=z;T.h=h},solid:(x,y,z)=>solid(x,y,z),gat};
+ window.yoTest={S:()=>S,P,T:()=>T,tap:onTap,setMode,mode:()=>mode,driving:()=>driving,enterTruck,exitTruck,TRK,FER,applyUnlocks,cutTree,treePos,N,ROADS,cam:(y,p,d)=>{camYaw=y;camPitch=p;camDist=d},tapW:(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(cam),r=cv.getBoundingClientRect();onTap(r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height)},tp:(x,z)=>{P.x=x;P.z=z;const f=floorUnder(x,z,30);P.y=f??0},drive:(x,z,h)=>{T.x=x;T.z=z;T.h=h},solid:(x,y,z)=>solid(x,y,z),gat,onRoad};
 }
 try{const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data??{})}catch(e){$('#load').innerHTML='Something went wrong.<small>Refresh the page to try again.</small>';console.error(e)}
 }
