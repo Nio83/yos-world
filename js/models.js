@@ -32,11 +32,12 @@ G.chan = i => { const C = i === 'big' ? BIGCH : CHANNELS[i]; if (!C.tex) { const
 let tvT = 0;
 G.updateTVs = dt => { tvT += dt; if (tvT < 1 / 15) return; tvT = 0; const on = new Set(); for (const s of G.tvs) if (s.m.parent && G.visible(s.m) && G.cam.position.distanceToSquared(s.m.getWorldPosition(G._tv || (G._tv = new THREE.Vector3()))) < (s.far || 60) ** 2) on.add(s.ch); for (const c of on) { const C = G.chan(c); C.draw(C.cx, G.t); C.tex.needsUpdate = true; } };
 G.visible = o => { while (o) { if (!o.visible) return false; o = o.parent; } return true; };
-// A thin black TV on slim feet, screen on both sides so No Signal shows from anywhere.
+// An LG style TV: almost no frame around the picture, a panel as thin as a phone, and one wide metal stand in the middle.
+// The picture is on both sides, so No Signal shows from anywhere.
 G.makeTV = (w = 2.4, ch = 0, feet = true) => {
-  const g = new THREE.Group(), h = w * .5625, b = new Build(), y = feet ? h / 2 + .16 : 0; b.rbox(w + .08, h + .1, .07, .03, '#14161d', 0, y, 0);
-  if (feet) b.box(.05, .2, .5, '#2a2d38', -w * .32, .08, 0).box(.05, .2, .5, '#2a2d38', w * .32, .08, 0);
-  g.add(b.mesh(G.mats.metal)); const s = { ch }, geo = new THREE.PlaneGeometry(w, h); s.m = new THREE.Mesh(geo, G.chan(ch).mat); s.m.position.set(0, y + .01, .042); s.m2 = new THREE.Mesh(geo, s.m.material); s.m2.position.set(0, y + .01, -.042); s.m2.rotation.y = Math.PI; g.add(s.m, s.m2);
+  const g = new THREE.Group(), h = w * .5625, k = w / 3, b = new Build(), y = feet ? h / 2 + .26 * k : 0, e = .022 * k; b.rbox(w + e * 2, h + e * 2, .045 * k, .012 * k, '#0b0c10', 0, y, 0).rbox(w + e * 2 + .012 * k, h + e * 2 + .012 * k, .02 * k, .009 * k, '#8b919c', 0, y, 0);
+  if (feet) b.rbox(w * .4, .035 * k, .62 * k, .015 * k, '#b4bac5', 0, .018 * k, 0).rbox(w * .3, .3 * k, .05 * k, .02 * k, '#8d94a1', 0, .15 * k, 0).rbox(w * .4, .012 * k, .63 * k, .005 * k, '#5b626f', 0, .004 * k, 0);
+  g.add(b.mesh(G.mats.metal)); const s = { ch }, geo = new THREE.PlaneGeometry(w, h), d = .026 * k + .004; s.m = new THREE.Mesh(geo, G.chan(ch).mat); s.m.position.set(0, y, d); s.m2 = new THREE.Mesh(geo, s.m.material); s.m2.position.set(0, y, -d); s.m2.rotation.y = Math.PI; g.add(s.m, s.m2);
   s.set = c => { s.ch = c; s.m.material = s.m2.material = G.chan(c).mat; }; s.next = () => { s.set((s.ch + 1) % CHANNELS.length); return CHANNELS[s.ch].name; }; g.userData.tv = s; G.tvs.push(s); return g;
 };
 
@@ -98,6 +99,11 @@ G.animPerson = (P, dt) => {
 };
 
 // ---------- Blip: a little TV that flies. His screen is how he helps. ----------
+// Five signal bars that light up one by one. Quests use it to show how he is doing.
+G.makeSignal = (w = 3) => {
+  const g = new THREE.Group(), k = w / 3, b = new Build(), cols = ['#ff5a6a', '#ff9f43', '#ffd84a', '#4fcf6a', '#3f9bff'], L = cols.map((c, i) => { const h = (.5 + i * .34) * k, x = (i - 2) * .56 * k; b.rbox(.5 * k, h + .1 * k, .26 * k, .05 * k, '#2b3352', x, h / 2 + .24 * k, -.06 * k); const m = new THREE.Mesh(new THREE.BoxGeometry(.36 * k, h - .04 * k, .1 * k), new THREE.MeshBasicMaterial()); m.position.set(x, h / 2 + .24 * k, .1 * k); g.add(m); return m; }); b.rbox(3.1 * k, .2 * k, .7 * k, .06 * k, '#ffffff', 0, .1 * k, 0); g.add(b.mesh());
+  let n = 0; const show = () => L.forEach((m, i) => m.material.color.set(i < n ? cols[i] : '#454f7a')); show(); g.next = () => { n = n % 5 + 1; show(); }; return g;
+};
 G.makeBlip = () => {
   const g = new THREE.Group(), b = new Build(); b.rbox(.78, .62, .46, .13, '#ffffff', 0, 0, 0).rbox(.68, .5, .06, .025, '#1a2350', 0, 0, .215).rbox(.3, .14, .3, .06, '#ffc21f', 0, -.36, 0).cyl(.02, .02, .34, 5, '#8d97ab', -.17, .44, 0, { rz: .4 }).cyl(.02, .02, .34, 5, '#8d97ab', .17, .44, 0, { rz: -.4 }).ball(.065, 1, '#ff5a6a', -.24, .6, 0).ball(.065, 1, '#ffc21f', .24, .6, 0).rbox(.13, .26, .2, .05, '#ffc21f', -.44, -.03, 0).rbox(.13, .26, .2, .05, '#ffc21f', .44, -.03, 0);
   g.add(b.mesh(G.mats.own)); const cv = document.createElement('canvas'); cv.width = 160; cv.height = 116; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
@@ -209,11 +215,10 @@ G.buildHouse = () => {
 // ---------- The Big Screen: the door to the Quest Zone ----------
 G.buildBigScreen = () => {
   const P = PLACES.screen, g = new THREE.Group(); g.position.set(P.x, P.h, P.z - 5); G.island.add(g); const w = 21, h = w * .5625, b = new Build(), y0 = 1.2;
-  b.rbox(w + 1.3, h + 1.3, 1.1, .3, '#1b2033', 0, y0 + h / 2, -.6).rbox(3, 1.4, 2.6, .2, '#2b3352', -7, .4, -.6).rbox(3, 1.4, 2.6, .2, '#2b3352', 7, .4, -.6);
-  const cols = ['#e8313a', '#ffc21f', '#2f6bff', '#1fb873']; for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 9; i++) { b.rbox(1.5, 1.35, 1.7, .06, cols[(i + (s > 0 ? 2 : 0)) % 4], s * (w / 2 + 1.6), .6 + i * 1.36, -.6); for (const q of [-.4, .4]) b.cyl(.22, .22, .16, 10, cols[(i + (s > 0 ? 2 : 0)) % 4], s * (w / 2 + 1.6) + q, 1.33 + i * 1.36, -.6); }
-  b.cyl(.09, .16, 5, 6, '#8d97ab', -3, y0 + h + 2.8, -.6, { rz: .4 }).cyl(.09, .16, 5, 6, '#8d97ab', 3, y0 + h + 2.8, -.6, { rz: -.4 }).ball(.5, 1, '#ff5a6a', -4, y0 + h + 5.2, -.6).ball(.5, 1, '#ffc21f', 4, y0 + h + 5.2, -.6);
+  // the same LG shape as the small ones, just giant: a thin black panel, a hair of metal around it, a wide stand
+  const cols = ['#e8313a', '#ffc21f', '#2f6bff', '#1fb873']; b.rbox(w + .36, h + .36, .5, .1, '#0b0c10', 0, y0 + h / 2, -.5).rbox(w + .46, h + .46, .2, .08, '#a4abb8', 0, y0 + h / 2, -.55).rbox(w * .62, h * .5, .5, .16, '#22252e', 0, y0 + h * .3, -1).rbox(9.4, .22, 3.6, .1, '#b4bac5', 0, .22, -1).rbox(7.4, 1.5, .4, .12, '#8d94a1', 0, .8, -.85);
   for (let i = 0; i < 3; i++) b.box(7 - i * .6, .32, 1.1, '#e9d9b0', 0, .1 + i * .3, 3 - i * .9);
-  g.add(b.mesh(G.mats.solid)); const s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), G.chan('big').mat); s.position.set(0, y0 + h / 2, 0); g.add(s); G.tvs.push({ m: s, ch: 'big', far: 400 }); const s2 = s.clone(); s2.rotation.y = Math.PI; s2.position.z = -1.2; g.add(s2);
+  g.add(b.mesh(G.mats.solid)); const s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), G.chan('big').mat); s.position.set(0, y0 + h / 2, -.22); g.add(s); G.tvs.push({ m: s, ch: 'big', far: 400 }); const s2 = s.clone(); s2.rotation.y = Math.PI; s2.position.z = -1.27; g.add(s2);
   const pl = new Build(); pl.cyl(11.5, 12, .3, 40, '#f2e3bd', 0, .02, 6).cyl(9, 9, .32, 40, '#fff6df', 0, .03, 6); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; pl.box(.9, .34, .9, cols[i % 4], Math.sin(a) * 10.2, .03, 6 + Math.cos(a) * 10.2, { ry: a }); } g.add(pl.mesh(G.mats.solid, false));
   G.addCol({ x: P.x, z: P.z - 5.6, hx: w / 2 + 2.4, hz: .9, y0: 0, y1: P.h + 14, nostand: true }); G.addCol({ x: P.x, z: P.z + 1, r: 12, y0: 0, y1: P.h + .18 }); for (let i = 0; i < 3; i++) G.addCol({ x: P.x, z: P.z - 2 - i * .9, hx: 3.5 - i * .3, hz: .55, y0: P.h - 1, y1: P.h + .26 + i * .3 });
   // light pouring out of the doorway

@@ -18,7 +18,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/gifts.js` | The gifts and how they are placed |
 | `js/fun.js` | Puppy, brick car, fishing, and the Talk Show and street safety quests |
 | `js/build.js` | Free building with bricks, butterflies and fireflies |
-| `js/explore.js` | The ten lost TVs, and Pip who needs rescuing |
+| `js/explore.js` | Pip, who needs rescuing |
 | `js/friends.js` | Friends who ask for help around the island, and quiet breathing on any seat |
 | `js/space.js` | Star Hop, the space mini game: twelve planets, seven kinds of flights |
 | `js/shop.js` | Yo Bucks, the Yo Shop, and the things only it sells |

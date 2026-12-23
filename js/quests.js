@@ -90,7 +90,7 @@ const KINDS = {
   // 2. Step on the pads in the order he hears.
   signal: {
     look: { top: '#2f7fd8', hor: '#ffe2ae', stars: 0, floor: '#fbe3a4', side: '#c9a86a', amb: 2, power: 2.8, deco: (b, r) => trees(b, r, 5, palmAt) },
-    setup(q) { const d = q.data; d.tv = q.add(G.makeTV(3.6, 0), 0, 1.2, -5.6); q.person({ skin: SKINS[1], hair: HAIRC[3], shirt: '#1fb8b8', style: 4 }, 3.6, -4.6, -.5); G.frameStage(ZX, .6, -.4, 9.4, 7.4, { tilt: .82, low: [90, 84] }); d.pads = []; yoAt(q, 0, 1.2, Math.PI); },
+    setup(q) { const d = q.data; d.sig = q.add(G.makeSignal(3.6), 0, 0, -4.6); q.person({ skin: SKINS[1], hair: HAIRC[3], shirt: '#1fb8b8', style: 4 }, 3.6, -4.6, -.5); G.frameStage(ZX, .6, -.4, 9.4, 7.4, { tilt: .82, low: [90, 84] }); d.pads = []; yoAt(q, 0, 1.2, Math.PI); },
     async turn(q, lv) {
       const d = q.data, L = LEVELS.signal[lv - 1]; d.pads.forEach(p => q.g.remove(p.g)); const set = shuffle(PADS).slice(0, L.pads); d.pads = set.map((p, i) => { const a = -Math.PI * .5 + (i - (L.pads - 1) / 2) * (Math.PI * 1.35 / Math.max(3, L.pads)), g = makePadShape(p); q.add(g, Math.sin(a + Math.PI / 2) * 3.4, .06, -Math.cos(a + Math.PI / 2) * 2.7 + .2); return { p, g, i }; });
       const seq = shuffle(d.pads).slice(0, L.n), name = p => p.p[1] + ' ' + p.p[0]; let at = 0; yoAt(q, 0, 1.2, Math.PI); d.yo = { x: 0, z: 1.2 };
@@ -100,7 +100,7 @@ const KINDS = {
       const hint = l => { if (l === 1) { G.ui.stripHide(false); if (q.wrongs || at) G.questSay(`Next is the ${name(seq[at])}.`); else G.speak(text); } else { glow(seq[at]); G.blipPoint(ZX + seq[at].g.position.x, 1.6, seq[at].g.position.z); } };
       G.onStageTap = (x, y) => { if (busy) return true; let b = null, bd = 75; for (const p of d.pads) { const s = G.screenPos(ZX + p.g.position.x, .2, p.g.position.z); if (!s) continue; const k = Math.hypot(s[0] - x, s[1] - y); if (k < bd) { bd = k; b = p; } } if (b) step(b); return true; };
       const step = async p => { busy = true; q.clearHint(); G.blipPoint(null); const fx = d.yo.x, fz = d.yo.z, tx = p.g.position.x, tz = p.g.position.z; if (fx !== tx || fz !== tz) { G.sfx('jump'); const ry = Math.atan2(tx - fx, tz - fz); await q.guard(G.tween(.42, k => { G.stageYo = { x: ZX + lerp(fx, tx, k), y: Math.sin(k * Math.PI) * 1.1, z: lerp(fz, tz, k), ry, pose: 'air' }; }, k => k)); } d.yo = { x: tx, z: tz }; yoAt(q, tx, tz, 0);
-        if (p === seq[at]) { glow(null); G.sfx('note', at * 2); p.g.lit.visible = true; G.puff(ZX + tx, .3, tz, p.p[2], 10); at++; G.ui.stripAt(at); if (at === seq.length) { q.right(tx, 1.5, tz); d.tv.userData.tv.next(); done(); return; } busy = false; q.armHint(); } else { p.g.scale.setScalar(.85); G.tween(.3, k => p.g.scale.setScalar(.85 + .15 * k)); q.mistake(); busy = false; } };
+        if (p === seq[at]) { glow(null); G.sfx('note', at * 2); p.g.lit.visible = true; G.puff(ZX + tx, .3, tz, p.p[2], 10); at++; G.ui.stripAt(at); if (at === seq.length) { q.right(tx, 1.5, tz); d.sig.next(); done(); return; } busy = false; q.armHint(); } else { p.g.scale.setScalar(.85); G.tween(.3, k => p.g.scale.setScalar(.85 + .15 * k)); q.mistake(); busy = false; } };
       q.guard(wait(.2)).then(() => { busy = false; }).catch(() => { }); await q.ask(text, hint); await q.guard(fin); G.onStageTap = null; await q.wait(.4); G.ui.strip(null);
     },
   },
@@ -173,8 +173,8 @@ const KINDS = {
   // 7. Questions typed in by a grown-up.
   mine: {
     look: { top: '#1f6fb8', hor: '#b8f0ff', stars: 0, floor: '#ffd36b', side: '#c98d2b', amb: 2, power: 2.6 },
-    setup(q) { q.data.tv = q.add(G.makeTV(4.6, 0), 0, .9, -2); yoAt(q, -2.6, .8, .6); G.frameStage(ZX, 2.1, 0, 6.6, 4.4, { tilt: .12, low: [250, 112] }); },
-    async turn(q) { const d = q.data, L = G.save.custom.questions; if (!d.bag?.length) d.bag = shuffle(L); const Q = d.bag.pop(); let done; const fin = new Promise(r => done = r); G.ui.cards(shuffle([{ id: 'y', text: Q.a }, ...Q.w.map((t, i) => ({ id: 'n' + i, text: t }))]), c => { if (c.id === 'y') { G.ui.cardState('y', 'yes'); q.right(0, 2.4, 0); d.tv.userData.tv.next(); done(); } else { G.ui.cardState(c.id, 'no'); q.mistake(); } }); await q.ask(Q.q, l => { if (l === 1) G.speak(Q.q); else G.ui.cardState('y', 'glow'); }); await q.guard(fin); await q.wait(.8); G.ui.cards(null); },
+    setup(q) { q.data.sig = q.add(G.makeSignal(4.4), 0, .9, -2); yoAt(q, -2.6, .8, .6); G.frameStage(ZX, 2.1, 0, 6.6, 4.4, { tilt: .12, low: [250, 112] }); },
+    async turn(q) { const d = q.data, L = G.save.custom.questions; if (!d.bag?.length) d.bag = shuffle(L); const Q = d.bag.pop(); let done; const fin = new Promise(r => done = r); G.ui.cards(shuffle([{ id: 'y', text: Q.a }, ...Q.w.map((t, i) => ({ id: 'n' + i, text: t }))]), c => { if (c.id === 'y') { G.ui.cardState('y', 'yes'); q.right(0, 2.4, 0); d.sig.next(); done(); } else { G.ui.cardState(c.id, 'no'); q.mistake(); } }); await q.ask(Q.q, l => { if (l === 1) G.speak(Q.q); else G.ui.cardState('y', 'glow'); }); await q.guard(fin); await q.wait(.8); G.ui.cards(null); },
   },
 };
 
@@ -186,7 +186,7 @@ function makePadShape(p) {
   const ring = (r1, r2, col, o) => { const r = new THREE.Mesh(new THREE.RingGeometry(r1, r2, 32), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o })); r.rotation.x = -Math.PI / 2; r.position.y = .21; r.visible = false; g.add(r); return r; }; g.glow = ring(1.1, 1.55, 0xffe23d, .95); g.lit = ring(1.02, 1.25, 0x3dff8a, .95); return g;
 }
 
-// ---------- The hub: one doorway screen for each quest ----------
+// ---------- The hub: one doorway for each quest ----------
 G.buildZone = () => {
   const g = G.zoneHub = new THREE.Group(); g.position.x = ZX; g.visible = false; G.scene.add(g); const b = new Build(); b.cyl(16, 15, 1, 40, '#3f4fd0', 0, -.5, 0).cyl(14.6, 14.6, .04, 40, '#5566ee', 0, .01, 0).cyl(5, 5, .06, 32, '#ffffff', 0, .02, 1).cyl(4.6, 4.6, .07, 32, '#8b9bff', 0, .025, 1).cyl(15, 8, 4, 28, '#2a2f86', 0, -3, 0).cyl(8, 2, 5, 18, '#22266e', 0, -7.5, 0);
   const r = rng(4), cols = ['#5b8cff', '#ffb020', '#ff7a59', '#1fb873', '#e8313a', '#8b4dff', '#fff']; for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = 24 + r() * 46, s = .8 + r() * 3.2; b.rbox(s, s, s, s * .12, cols[i % 7], Math.cos(a) * d, -14 + r() * 40, Math.sin(a) * d, { rx: r() * 3, ry: r() * 3 }); } g.add(b.mesh()); G.doors = [];
@@ -201,7 +201,7 @@ G.refreshDoors = () => {
     const a = (i - (n - 1) / 2) * Math.min(.46, 3.5 / n), x = Math.sin(a) * 11.6, z = -Math.cos(a) * 11.6, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -a; const b = new Build(), dk = '#181c3a'; b.rbox(4.1, 5.1, .4, .16, q.open ? q.color : '#50568f', 0, 2.75, 0).rbox(3.7, 4.7, .1, .04, dk, 0, 2.75, .18).rbox(2.4, .3, 1.2, .1, dk, 0, .15, 0); g.add(b.mesh());
     const cv = document.createElement('canvas'); cv.width = 296; cv.height = 376; const c = cv.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 376); gr.addColorStop(0, q.open ? q.color : '#2c3164'); gr.addColorStop(1, '#141a46'); c.fillStyle = gr; c.fillRect(0, 0, 296, 376); c.textAlign = 'center'; c.textBaseline = 'middle';
     if (q.open) { c.font = '118px "Apple Color Emoji","Noto Color Emoji",sans-serif'; c.fillText(q.icon, 148, 118); c.fillStyle = '#fff'; c.font = FONT(34, 800); const w = q.title.split(' '), m = Math.ceil(w.length / 2); c.fillText(w.slice(0, m).join(' '), 148, 216); c.fillText(w.slice(m).join(' '), 148, 256); c.fillStyle = q.done ? '#6dff9b' : '#ffe23d'; pill(c, 48, 300, 200, 48, 24); c.fill(); c.fillStyle = '#12224a'; c.font = FONT(24, 700); c.fillText(q.done ? 'Play again' : 'Help needed!', 148, 325); }
-    else { c.fillStyle = '#3f6bff'; pill(c, 48, 150, 200, 62, 10); c.fill(); c.fillStyle = '#fff'; c.font = FONT(30); c.fillText('No Signal', 148, 183); }
+    else { c.fillStyle = '#3f6bff'; pill(c, 48, 150, 200, 62, 10); c.fill(); c.fillStyle = '#fff'; c.font = FONT(30); c.fillText('Locked', 148, 183); }
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(3.55, 4.5), new THREE.MeshBasicMaterial({ map: tex })); m.position.set(0, 2.75, .24); g.add(m); hub.add(g); G.doors.push({ g, x, z, q, tex });
   });
 };

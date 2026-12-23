@@ -23,6 +23,6 @@ G.updateWeather = dt => {
 
 // ---------- My Album ----------
 G.ui.album = () => {
-  const S = G.save, n = o => Object.keys(o || {}).length, L = [...QUESTS.map(q => [q.icon, q.title, +G.isDone(q.id), 1]), ['📡', 'Saved the signal', +!!S.win, 1], ['📺', 'Lost TVs', S.tvsOn.length, LOSTN], ['💠', 'Sparks', S.sparks.length, 40], ['🪂', 'Glide loops', S.rings.length, G.courses.length], ['🐟', 'Pond finds', n(S.fish), FISH.length], ['🧍', 'Pip rescues', S.pip, 5], ['🤝', 'Helped friends', S.helps || 0, 10], ['🧱', 'Bricks placed', G.bricks?.length || 0, 100], ['🌬️', 'Calm breaths', S.breaths || 0, 5], ['🎁', 'Gifts found', n(S.got), n(GIFTS)]];
+  const S = G.save, n = o => Object.keys(o || {}).length, L = [...QUESTS.map(q => [q.icon, q.title, +G.isDone(q.id), 1]), ['📡', 'Saved the signal', +!!S.win, 1], ['💠', 'Sparks', S.sparks.length, 40], ['🪂', 'Glide loops', S.rings.length, G.courses.length], ['🐟', 'Pond finds', n(S.fish), FISH.length], ['🧍', 'Pip rescues', S.pip, 5], ['🤝', 'Helped friends', S.helps || 0, 10], ['🧱', 'Bricks placed', G.bricks?.length || 0, 100], ['🌬️', 'Calm breaths', S.breaths || 0, 5], ['🎁', 'Gifts found', n(S.got), n(GIFTS)]];
   const full = L.filter(a => a[2] >= a[3]).length; G.ui.sheet(`<h2>My album</h2><p>${full} of ${L.length} stickers</p><div class="album">${L.map(([i, t, a, b]) => `<div class="${a >= b ? 'got' : ''}"><i>${i}</i><b>${t}</b><small>${a >= b ? (b > 1 ? a : 'Done!') : b > 1 ? `${a} of ${b}` : 'Not yet'}</small></div>`).join('')}</div>`, { cls: 'wide' });
 };
