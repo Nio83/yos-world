@@ -120,6 +120,7 @@ body.photo > *:not(#game):not(#toast) { display: none !important; }
 .tabs { display: flex; gap: 8px; margin-top: 12px; } .tabs button { flex: 1; min-height: 48px; border-radius: 16px; background: var(--soft); } .tabs .sel { background: var(--ink); color: #fff; }
 body.scope::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 14; background: radial-gradient(circle at 50% 50%, transparent 0 40vmin, #0b1230 41vmin); }
 #move span { padding: 0 9px; }
+#hint { bottom: calc(166px + var(--b)); right: calc(137px + var(--r)); background: #ffe27a; }
 @media (orientation: portrait) { body:has(#air.on) #toast { top: calc(122px + var(--t)); } }
 /* Yo Bucks and the shop */
 .yb { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff3b0, #ffd23f 45%, #f0a818); border: .1em solid #c67d06; box-sizing: border-box; color: #7a4700; font-style: normal; font-weight: 800; font-size: 1em; line-height: 1; flex: none; } .yb::first-letter { font-size: .78em; }
