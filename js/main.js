@@ -1,7 +1,7 @@
 // Starts everything, keeps the save, and runs the game loop.
 'use strict';
 const SAVE = 'yo-signal-v1';
-const freshSave = () => ({ v: 1, seen: false, met: false, done: [], win: false, wins: 0, bag: [], world: [], got: {}, sparks: [], fish: {}, tvsOn: [], pip: 0, bricks: [], built: false, skills: {}, off: [], custom: { routines: [], questions: [] }, look: { skin: 1, hair: 0, style: 0, shirt: 0 }, glider: false, wraps: false, hour: 9, set: { sound: true, music: true, voice: true, vname: '', calm: false, time: 'auto', gfx: 'high', turns: 5 } });
+const freshSave = () => ({ v: 1, seen: false, met: false, done: [], win: false, wins: 0, bag: [], world: [], got: {}, sparks: [], fish: {}, tvsOn: [], rings: [], pip: 0, bricks: [], built: false, skills: {}, off: [], custom: { routines: [], questions: [] }, look: { skin: 1, hair: 0, style: 0, shirt: 0 }, glider: false, wraps: false, hour: 9, set: { sound: true, music: true, voice: true, vname: '', calm: false, time: 'auto', gfx: 'high', turns: 5 } });
 G.writeSave = d => { try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (e) { } };
 let wiped = false; G.persist = () => { if (wiped) return; const S = G.save; S.hour = G.hour; if (G.P && !G.inZone && S.met) S.at = [+G.P.pos.x.toFixed(1), +G.P.pos.z.toFixed(1)]; G.writeSave(S); };
 G.wipe = () => { const keep = { set: G.save.set, custom: G.save.custom }; wiped = true; G.writeSave({ ...freshSave(), ...keep }); location.reload(); };
@@ -37,7 +37,7 @@ function updateExtras(dt) {
 }
 
 // ---------- Game loop ----------
-let last = 0, regT = 0, regNow = null, nearT = 0;
+let last = 0, regT = 0, regNow = null, nearT = 0, airWas = 0;
 G.step = dt => {
   G.dt = dt; G.t += dt; U.uTime.value = G.t; G.idle = (G.idle || 0) + dt; G.runTimers(); G.runTweens(); const P = G.P;
   if (G.mode === 'play' && !G.camHold) G.updatePlayer(dt); else if (G.stageYo) { const s = G.stageYo, w = P.who; w.g.position.set(s.x, s.y, s.z); w.g.rotation.x = 0; w.g.rotation.y += angDiff(w.g.rotation.y, s.ry) * Math.min(1, dt * 12); w.pose = G.pose || s.pose; w.sp = 5; G.animPerson(w, dt); P.blob.visible = true; P.blob.position.set(s.x, (G.mode === 'quest' || G.mode === 'gift' ? 0 : s.y) + .03, s.z); P.glider.visible = false; } else if (G.mode === 'title') { G.camYaw += dt * .03; }
@@ -46,8 +46,9 @@ G.step = dt => {
   G.quest?.ticks.slice().forEach(f => f(dt)); G.giftG && G.giftTick?.(dt); G.introTick?.(dt);
   if (!G.inZone) { G.updateFolk(dt); for (const o of G.placed) if (o.g.userData.tick && o.g.position.distanceToSquared(G.focus) < 4900) o.g.userData.tick(dt); G.ticks.forEach(f => f(dt)); updateExtras(dt); G.updatePatches(); G.updatePlacing(dt); const hin = G.insideHouse(P.pos) && G.camMode === 'follow'; G.houseRoof.visible = !hin; }
   G.updateCam(dt); updateBlip(dt); G.updateSky(dt); G.updateTVs(dt); G.updatePuffs(dt); G.updateAudio(dt); G.ui.tick(); G.ui.drawLook();
+  const air = P.glide ? 2 : P.ground ? 0 : 1; if (air !== airWas) { airWas = air; G.ui.refresh(); }
   nearT -= dt; if (nearT < 0) { nearT = .08; let b = null, bd = 1e9; if (G.mode === 'play' && !G.lock && !P.car && !P.sitting) for (const t of G.liveThings()) { const d = Math.hypot(t.x - P.pos.x, t.z - P.pos.z) - (t.big ? 1 : 0); if (d < t.r && d - (t.o ? 0 : .4) < bd && Math.abs((t.y ?? P.pos.y) - P.pos.y) < 4) { bd = d; b = t; } } G.ui.near(b); const air = !P.ground && !P.swim; if (air !== G._air) { G._air = air; G.ui.refresh(); } G.ui.goalDist(G.goal && !G.inZone ? Math.hypot(G.goal.x - P.pos.x, G.goal.z - P.pos.z) : null); }
-  regT -= dt; if (regT < 0 && G.mode === 'play' && !G.inZone && !G.lock) { regT = 1; const r = G.regionAt(P.pos.x, P.pos.z); if (r !== regNow) { regNow = r; if (r != null && r !== G._reg) { G._reg = r; G.ui.toast(REGIONS[r].name); } } if (Math.floor(G.t) % 12 === 0) G.persist(); }
+  regT -= dt; if (regT < 0 && G.mode === 'play' && !G.inZone && !G.lock) { regT = 1; const r = G.regionAt(P.pos.x, P.pos.z); if (r !== regNow) { regNow = r; if (r != null && r !== G._reg) { G._reg = r; if (!G.course) G.ui.toast(REGIONS[r].name); } } if (Math.floor(G.t) % 12 === 0) G.persist(); }
 };
 let slow = 0, frames = 0;
 function loop(now) {
@@ -58,7 +59,7 @@ function loop(now) {
 
 G.start = () => {
   G.load(); G.cv = el('game'); const R = G.R = new THREE.WebGLRenderer({ canvas: G.cv, antialias: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; G.scene = new THREE.Scene(); G.cam = new THREE.PerspectiveCamera(55, 1, .15, 1300); G.camLook = new THREE.Vector3(); G.focus = new THREE.Vector3(); G.things = []; G.ticks = [];
-  G.initMaterials(); G.buildWorld(); G.buildHouse(); G.buildBigScreen(); G.buildZone(); G.initPlayer(); G.initPuffs(); G.buildFolk(); G.blip = G.makeBlip(); G.scene.add(G.blip.g); G.buildExtras(); G.buildFun(); G.initInput(); G.initUI(); G.initBricks(); G.initLife(); G.initExplore(); G.applySettings();
+  G.initMaterials(); G.buildWorld(); G.buildHouse(); G.buildBigScreen(); G.buildZone(); G.initPlayer(); G.initPuffs(); G.buildFolk(); G.blip = G.makeBlip(); G.scene.add(G.blip.g); G.buildExtras(); G.buildFun(); G.initInput(); G.initUI(); G.initBricks(); G.initLife(); G.initExplore(); G.initRings(); G.applySettings();
   const S = G.save; REGIONS.forEach((r, i) => { const q = QUESTS.find(q => q.region === i); G.wake(i, S.done.includes(q.id) ? 1 : 0); }); if (S.win) { G.big.word = 'YO SIGNAL'; G.big.win = 1; } S.world.slice().forEach(G.spawnGift);
   // Title view: slowly circling the island
   G.titleFocus = new THREE.Vector3(0, 8, 0); G.camMode = 'cut'; G.P.who.g.visible = G.blip.g.visible = false; G.P.blob.visible = false; if (!S.seen) REGIONS.forEach((r, i) => G.wake(i, 1)); let ta = .55; G.ticks.push(dt => { if (G.mode !== 'title') return; ta += dt * .035; const wide = innerWidth > innerHeight ? 82 : 118; G.cam.position.set(Math.sin(ta) * wide, 34, Math.cos(ta) * wide + 8); G.camLook.set(0, 13, -4); });

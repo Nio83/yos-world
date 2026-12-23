@@ -85,6 +85,6 @@ body.photo > *:not(#game):not(#toast) { display: none !important; }
 @media (min-width: 700px) and (min-height: 600px) { #title h1 { font-size: 130px; } }
 @media (prefers-reduced-motion: reduce) { .card, #act.pop, #qbars b.lit { animation: none; } .card.glow, #big.glow { animation: none; box-shadow: 0 0 0 8px var(--go); } }
 .look + .main { position: sticky; bottom: 0; z-index: 2; }
-.map button { padding: 2px 5px; min-width: 40px; min-height: 40px; }
+.map button { padding: 2px 5px; min-width: 40px; min-height: 40px; } .map .wind { position: absolute; transform: translate(-50%, -50%); font-size: 15px; pointer-events: none; }
 .places { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .places button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border-radius: 16px; background: var(--soft); font-size: 16px; text-align: left; } .places i { font-size: 24px; }
 @media (orientation: landscape) and (max-height: 560px) { .mapwrap { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; } .map { width: min(270px, calc(100dvh - 110px)); } .places { margin-top: 0; } }

@@ -80,12 +80,13 @@ function updatePlayer(dt) {
   if (m) { P.yaw += angDiff(P.yaw, Math.atan2(dirx, dirz)) * (1 - Math.exp(-13 * dt)); P.dx = dirx; P.dz = dirz; }
   const ox = p.x, oz = p.z; p.x += (P.dx || 0) * P.sp * dt; p.z += (P.dz || 0) * P.sp * dt;
   if (!G.inZone) { const f0 = heightAt(ox, oz), f1 = heightAt(p.x, p.z), run = Math.hypot(p.x - ox, p.z - oz); if (P.ground && run > .001 && (f1 - f0) / run > 1.7 && f1 > p.y + .05) { p.x = ox; p.z = oz; const nx = heightAt(ox + .5, oz) - heightAt(ox - .5, oz), nz = heightAt(ox, oz + .5) - heightAt(ox, oz - .5), nl = Math.hypot(nx, nz) || 1, dot = ((P.dx || 0) * nx + (P.dz || 0) * nz) / nl; p.x += ((P.dx || 0) - nx / nl * dot) * P.sp * dt * .8; p.z += ((P.dz || 0) - nz / nl * dot) * P.sp * dt * .8; }
-    const R = Math.hypot(p.x, p.z); if (R > 178) { p.x *= 178 / R; p.z *= 178 / R; } }
+    const R = Math.hypot(p.x, p.z); if (P.swim && R > 150) { const k = (R - 150) / 14 * 4.6 * dt / R; p.x -= p.x * k; p.z -= p.z * k; if (R > 160 && G.t > (G.seaT || 0)) { G.seaT = G.t + 40; G.ui.toast('The waves carry you back to the island.', 3); } } // a gentle current
+    if (R > 178) { p.x *= 178 / R; p.z *= 178 / R; } }
   G.collide(p, .38, p.y); if (G.inZone) G.zoneBounds(p);
   const fl = G.floorAt(p.x, p.z, p.y + (P.ground ? .25 : 0));
   if (P.swim && P.vy <= 0.01) { p.y = damp(p.y, water - .95, 6, dt); if (fl > p.y) p.y = fl; P.vy = 0; P.ground = false; P.glide = false; if (P.sp > 1 && Math.random() < dt * 5) G.puff(p.x, water + .05, p.z, 0xffffff, 2); }
   else {
-    P.vy -= (P.glide ? 0 : P.vy > 0 ? 21 : 27) * dt; if (P.glide) P.vy = damp(P.vy, -1.9, 3, dt); const wasAir = !P.ground; p.y += P.vy * dt;
+    P.vy -= (P.glide ? 0 : P.vy > 0 ? 21 : 27) * dt; if (P.glide) P.vy = damp(P.vy, G.lift(p) ?? -1.9, 3, dt); const wasAir = !P.ground; p.y += P.vy * dt;
     if (P.ground && P.vy <= 0 && p.y > fl && p.y - fl < .55) p.y = fl; // stick to slopes
     if (p.y <= fl) { if (wasAir && P.vy < -5) { G.sfx('land'); G.puff(p.x, fl + .1, p.z, 0xffffff, 6); } p.y = fl; P.vy = 0; P.ground = true; P.glide = false; } else P.ground = false;
     if (water != null && p.y < water - .9 && P.vy < 0) { if (wasAir && P.vy < -3) { G.sfx('splash'); G.puff(p.x, water + .1, p.z, 0xffffff, 16); } }
