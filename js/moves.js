@@ -19,7 +19,7 @@ const BPS = 1.95; // beats in a second
 
 // Poses used outside the dances. p = how far along his step is.
 G.MOVES = {
-  dance(T, p, P) { const b = G.beat() + (P.late || 0), d = P.dance || danceNow(b); T.ax = T.bx = 0; T.q = 1 - Math.exp(-24 * (G.dt || .016)); d.move(T, b, Math.sin(b * Math.PI)); },
+  dance(T, p, P) { const b = Math.max(0, G.beat() + (P.late || 0)), d = P.dance || danceNow(b); T.ax = T.bx = 0; T.q = 1 - Math.exp(-24 * (G.dt || .016)); d.move(T, b, Math.sin(b * Math.PI)); },
   salute(T) { T.bz = -.75; T.bx = -2.45; T.hx = -.12; },
   shout(T) { T.ax = T.bx = -2.25; T.az = -.35; T.bz = .35; T.hx = -.2; T.bend = -.1; },
   toss(T) { T.bx = -2.7; T.bz = -.2; T.bend = -.1; },
@@ -42,8 +42,8 @@ G.initMoves = () => {
   G.ticks.push(tickDance);
 };
 const markDance = () => el('dancebar').querySelectorAll('button').forEach(b => { const on = b.dataset.d === G.dance?.id; b.classList.toggle('sel', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
-// The beat. It follows the sound clock when there is sound, so the feet and the music stay together.
-G.beat = () => { const D = G.dance; if (!D) return G.t * BPS; return D.a0 != null && ac?.state === 'running' ? (ac.currentTime - D.a0) * BPS : (G.t - D.t0) * BPS; };
+// The beat, never below 0 (the dances count steps from it). It follows the sound clock when there is sound, so the feet and the music stay together.
+G.beat = () => { const D = G.dance; if (!D) return G.t * BPS; return Math.max(0, D.a0 != null && ac?.state === 'running' ? (ac.currentTime - D.a0) * BPS : (G.t - D.t0) * BPS); };
 G.startDance = o => {
   const P = G.P, q = o.g.position, on = ac?.state === 'running'; G.dropCarry?.(); G.walkTo = null;
   G.dance = { o, id: G.save.dance || 'bounce', t0: G.t, a0: on ? ac.currentTime + .08 : null, n: 0, pals: [] }; G.doing = { label: 'Stop', icon: 'out', only: true, act: G.stopDance };
