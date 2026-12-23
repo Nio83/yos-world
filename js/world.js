@@ -220,7 +220,7 @@ G.updateSky = dt => {
   if (G.inZone) { const Z = G.zoneLook || {}; u.top.value.set(Z.top || '#141a5e'); u.hor.value.set(Z.hor || '#3f4fd0'); u.night.value = Z.stars ?? 1; u.zone.value = 1; G.sun.color.set(Z.sun || '#ffffff'); G.sun.intensity = Z.power || 2.4; G.hemi.intensity = Z.amb || 2.0; u.sun.value.set(.4, .8, .5).normalize(); }
   else { u.zone.value = 0; G.sun.color.copy(u.sunC.value); G.sun.intensity = lerp(A[3], B[3], k); G.hemi.intensity = lerp(A[4], B[4], k); }
   G.hemi.color.copy(u.top.value).lerp(t.set('#ffffff'), .55); G.scene.fog.color.copy(u.hor.value);
-  if (G.inZone) { G.scene.fog.near = 60; G.scene.fog.far = 200; } else { G.scene.fog.near = 90; G.scene.fog.far = 340; }
+  if (G.inZone) { const F = G.zoneLook?.fog; G.scene.fog.near = F ? F[0] : 60; G.scene.fog.far = F ? F[1] : 200; } else { G.scene.fog.near = 90; G.scene.fog.far = 340; }
   const W = G.water.material.uniforms; W.uFog.value.copy(u.hor.value); W.uLight.value = lerp(1, .5, night);
   G.cloudMat.emissiveIntensity = lerp(.8, .1, night);
   const f = G.focus; G.sun.position.copy(f).addScaledVector(u.sun.value, 120); const sn = 96 / 2048; G.sun.target.position.set(Math.round(f.x / sn) * sn, f.y, Math.round(f.z / sn) * sn); G.sun.position.copy(G.sun.target.position).addScaledVector(u.sun.value, 120);
@@ -277,7 +277,7 @@ function buildPlants() {
     return !used.some(u => (u[0] - x) ** 2 + (u[1] - z) ** 2 < u[2] * u[2]);
   };
   const slope = (x, z) => Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) / 2;
-  const put = (k, x, z, s, gap) => { spots[k].push([x, heightAt(x, z) - .08, z, s, r() * 6.28]); used.push([x, z, gap]); const T = { oak: [.45, 4.5], pine: [.42, 5], snowpine: [.42, 5], palm: [.32, 5], cactus: [.42, 3], rock: [1, 1], redrock: [1, 1] }[k]; if (T) G.addCol({ x, z, r: T[0] * s, y0: -9, y1: heightAt(x, z) + T[1] * s, nostand: k !== 'rock' && k !== 'redrock' }); };
+  const put = (k, x, z, s, gap) => { spots[k].push([x, heightAt(x, z) - .08, z, s, r() * 6.28]); used.push([x, z, gap]); const T = { oak: [.45, 4.5], pine: [.42, 5], snowpine: [.42, 5], palm: [.32, 5], cactus: [.42, 3], rock: [1, 1], redrock: [1, 1] }[k]; if (T) G.addCol({ x, z, r: T[0] * s, y0: -9, y1: heightAt(x, z) + T[1] * s, nostand: k !== 'rock' && k !== 'redrock', tree: k }); };
   for (let n = 0; n < 5200; n++) {
     const x = (r() - .5) * 290, z = (r() - .5) * 290, h = heightAt(x, z); if (h < 1 || slope(x, z) > .62) continue; const s = .8 + r() * .55;
     const wood = Math.hypot(x + 86, z + 20), can = Math.hypot(x - 96, z - 10), beach = Math.hypot(x + 62, z - 86), pk = Math.hypot(x - 12, z + 96), w = r();

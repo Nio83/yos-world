@@ -42,7 +42,7 @@ G.tap = (x, y) => {
   if (G.onStageTap && G.onStageTap(x, y)) return; if (!G.canMove()) { G.ui.tapDialog?.(); return; }
   if (G.build) { G.buildTap(x, y); return; }
   if (G.placing) { const p = G.groundAt(x, y); if (p) G.placing.aim = p; return; }
-  let best = null, bd = 62; for (const t of G.liveThings()) { const s = G.screenPos(t.x, (t.y ?? G.floorAt(t.x, t.z, 99)) + 1, t.z); if (!s) continue; const d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = t; } }
+  let best = null, bd = 62; for (const t of G.liveThings()) { if (t.noTap) continue; const s = G.screenPos(t.x, (t.y ?? G.floorAt(t.x, t.z, 99)) + 1, t.z); if (!s) continue; const d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = t; } }
   const p = G.P.pos; if (best && Math.hypot(best.x - p.x, best.z - p.z) < 40) { if (Math.hypot(best.x - p.x, best.z - p.z) < best.r) { best.act(); return; } if (!G.P.car) { G.walkTo = { x: best.x, z: best.z, thing: best, t: 0 }; G.marker(best.x, best.z); return; } }
   const q = G.groundAt(x, y); if (q && !G.P.car) { G.walkTo = { x: q.x, z: q.z, t: 0 }; G.marker(q.x, q.z); }
 };
@@ -59,10 +59,10 @@ G.initPlayer = () => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(10,15,45,.55)'); g.addColorStop(1, 'rgba(10,15,45,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); P.blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); P.blob.rotation.x = -Math.PI / 2; G.scene.add(P.blob);
   G.camYaw = 0; G.camPitch = .32; G.camDist = 7; G.lookT = 0; G.camMode = 'follow'; G.focus = new THREE.Vector3().copy(P.pos);
 };
-G.dressYo = () => { const L = G.save.look, old = G.P.who; if (old) G.scene.remove(old.g); const w = G.P.who = G.makePerson({ mat: G.mats.own, skin: SKINS[L.skin], hair: HAIRC[L.hair], shirt: SHIRTS[L.shirt], style: L.style, cap: SHIRTS[(L.shirt + 1) % 6] }); w.pose = old ? old.pose : 'idle'; G.scene.add(w.g); w.g.position.copy(G.P.pos); };
+G.dressYo = () => { const L = G.save.look, old = G.P.who; if (old) G.scene.remove(old.g); const w = G.P.who = G.makePerson({ mat: G.mats.own, skin: SKINS[L.skin], hair: HAIRC[L.hair], shirt: SHIRTS[L.shirt], style: L.style, cap: SHIRTS[(L.shirt + 1) % 6] }); w.pose = old ? old.pose : 'idle'; G.scene.add(w.g); w.g.position.copy(G.P.pos); G.gearYo?.(); };
 G.teleport = (x, z, yaw, y) => { const P = G.P; P.pos.set(x, y ?? G.floorAt(x, z, 999), z); if (y == null) P.pos.y = G.floorAt(x, z, 999); P.vy = 0; P.sp = 0; P.glide = P.sitting = false; if (yaw != null) { P.yaw = yaw; G.camYaw = yaw + Math.PI; } G.walkTo = null; G.snapCam = true; };
 G.jump = () => {
-  const P = G.P; if (!G.canMove() || P.car) { if (P.car) G.sfx('honk'); return; } G.idle = 0; if (P.sitting) { G.stand(); return; }
+  const P = G.P; if (G.deep) return; if (!G.canMove() || P.car) { if (P.car) G.sfx('honk'); return; } G.idle = 0; if (P.sitting) { G.stand(); return; }
   // A tap just after stepping off an edge still jumps, and a tap just before landing jumps on landing.
   if (P.ground || P.swim || (!P.glide && P.vy <= 0 && G.t - (P.groundT ?? -9) < .16)) { P.groundT = P.wantJump = -9; P.vy = P.swim ? 7 : 8.6; P.ground = false; P.jumpT = G.t; G.sfx('jump'); }
   else if (!P.glide && G.save.glider) { P.glide = true; P.vy = Math.max(P.vy, -1); G.sfx('glide'); } else if (P.glide) P.glide = false; else P.wantJump = G.t;
@@ -75,6 +75,8 @@ function updatePlayer(dt) {
   if (m) { G.walkTo = null; G.idle = 0; const s = Math.sin(G.camYaw), c = Math.cos(G.camYaw); dirx = ix * c + iy * s; dirz = -ix * s + iy * c; const d = Math.hypot(dirx, dirz); dirx /= d; dirz /= d; }
   else if (G.walkTo && G.canMove()) { const W = G.walkTo, dx = W.x - p.x, dz = W.z - p.z, d = Math.hypot(dx, dz), stop = W.thing ? Math.max(.6, W.thing.r * .75) : .3; W.t += dt; if (W.last && W.t > .5) { if (Math.hypot(p.x - W.last[0], p.z - W.last[1]) < .5) W.stuck = 1; W.t = 0; W.last = [p.x, p.z]; } else if (!W.last) W.last = [p.x, p.z]; if (d < stop || W.stuck) { G.walkTo = null; if (W.thing && d < W.thing.r && W.thing.tapGo !== false) W.thing.act(); } else { dirx = dx / d; dirz = dz / d; m = clamp(d / 1.5, .45, 1); } }
   if (P.car) { driveCar(dt, dirx, dirz, m); return; }
+  if (G.deep) { G.swimDeep(dt, dirx, dirz, m); return; }
+  if (m && G.doing?.only) G.doing.act();
   if (P.sitting) { w.pose = 'sit'; if (m) G.stand(); w.g.position.copy(p); w.g.position.y -= .28; w.g.rotation.y = P.yaw; w.sp = 0; G.animPerson(w, dt); P.blob.visible = false; return; }
   const water = G.inZone ? null : waterAt(p.x, p.z); P.swim = water != null && p.y < water - .55;
   const top = P.swim ? 4.6 : P.glide ? 11 : 8.6; P.sp = damp(P.sp, m * top, m ? 9 : 13, dt); if (P.sp < .05) P.sp = 0;
@@ -83,7 +85,7 @@ function updatePlayer(dt) {
   if (!G.inZone) { const f0 = heightAt(ox, oz), f1 = heightAt(p.x, p.z), run = Math.hypot(p.x - ox, p.z - oz); if (P.ground && run > .001 && (f1 - f0) / run > 1.7 && f1 > p.y + .05) { p.x = ox; p.z = oz; const nx = heightAt(ox + .5, oz) - heightAt(ox - .5, oz), nz = heightAt(ox, oz + .5) - heightAt(ox, oz - .5), nl = Math.hypot(nx, nz) || 1, dot = ((P.dx || 0) * nx + (P.dz || 0) * nz) / nl; p.x += ((P.dx || 0) - nx / nl * dot) * P.sp * dt * .8; p.z += ((P.dz || 0) - nz / nl * dot) * P.sp * dt * .8; }
     const R = Math.hypot(p.x, p.z); if (P.swim && R > 150) { const k = (R - 150) / 14 * 4.6 * dt / R; p.x -= p.x * k; p.z -= p.z * k; if (R > 160 && G.t > (G.seaT || 0)) { G.seaT = G.t + 40; G.ui.toast('The waves carry you back to the island.', 3); } } // a gentle current
     if (R > 178) { p.x *= 178 / R; p.z *= 178 / R; } }
-  G.collide(p, .38, p.y); if (G.inZone) G.zoneBounds(p);
+  const bump = G.collide(p, .38, p.y); if (bump) G.onBump?.(bump, p); if (G.inZone) G.zoneBounds(p);
   const fl = G.floorAt(p.x, p.z, p.y + (P.ground ? .25 : 0));
   if (P.swim && P.vy <= 0.01) { p.y = damp(p.y, water - .95, 6, dt); if (fl > p.y) p.y = fl; P.vy = 0; P.ground = false; P.glide = false; if (P.sp > 1 && Math.random() < dt * 5) G.puff(p.x, water + .05, p.z, 0xffffff, 2); }
   else {
@@ -93,14 +95,14 @@ function updatePlayer(dt) {
     if (water != null && p.y < water - .9 && P.vy < 0) { if (wasAir && P.vy < -3) { G.sfx('splash'); G.puff(p.x, water + .1, p.z, 0xffffff, 16); } }
   }
   w.pose = G.pose || (P.swim ? 'swim' : P.glide ? 'glide' : !P.ground && G.t - (P.jumpT || 0) < 3 && p.y - fl > .25 ? 'air' : P.sp > .3 ? 'run' : 'idle'); w.sp = P.sp;
-  if (w.pose === 'run') { const st = Math.floor(w.ph / Math.PI); if (st !== P.step) { P.step = st; G.sfx('step'); } }
+  if (w.pose === 'run') { const st = Math.floor(w.ph / Math.PI); if (st !== P.step) { P.step = st; G.sfx('step'); G.onStep?.(p, fl, st & 1); } }
   // Swimming: float high enough that his whole face stays out of the water.
-  P.float = damp(P.float || 0, P.swim ? .78 : 0, P.swim ? 7 : 12, dt); w.g.position.copy(p); w.g.position.y += P.float; w.g.rotation.y = P.yaw; G.animPerson(w, dt); P.glider.visible = P.glide; if (P.glide) { P.glider.position.set(p.x, p.y + 2.35, p.z); P.glider.rotation.set(.1, P.yaw, Math.sin(G.t * 2) * .05, 'YXZ'); }
+  P.float = damp(P.float || 0, P.swim ? .78 : 0, P.swim ? 7 : 12, dt); w.g.position.copy(p); w.g.position.y += P.float; w.g.rotation.set(0, P.yaw, 0); G.animPerson(w, dt); G.afterPose?.(P, w); P.glider.visible = P.glide; if (P.glide) { P.glider.position.set(p.x, p.y + 2.35, p.z); P.glider.rotation.set(.1, P.yaw, Math.sin(G.t * 2) * .05, 'YXZ'); }
   P.blob.visible = !P.swim; P.blob.position.set(p.x, fl + .06, p.z); const bs = clamp(1 - (p.y - fl) * .06, .3, 1); P.blob.scale.set(bs, bs, 1);
 }
 
 // ---------- Driving: push the way you want to go ----------
-G.enterCar = c => { const P = G.P; P.car = c; P.sp = 0; G.walkTo = null; const D = c.g.userData.car; P.who.pose = 'drive'; c.vel = 0; P.yaw = c.g.rotation.y; G.sfx('door'); G.engine?.(D.sound); G.ui.refresh(); };
+G.enterCar = c => { const P = G.P; G.dropCarry?.(); P.car = c; P.sp = 0; G.walkTo = null; const D = c.g.userData.car; P.who.pose = 'drive'; c.vel = 0; P.yaw = c.g.rotation.y; G.sfx('door'); G.engine?.(D.sound); G.ui.refresh(); };
 G.exitCar = () => { const P = G.P, c = P.car; if (!c) return; P.car = null; G.engine?.(null); c.gift.x = c.g.position.x; c.gift.z = c.g.position.z; c.gift.a = c.yaw ?? c.g.rotation.y; G.moveGiftCol?.(c); G.persist(); const a = c.gift.a, D = c.g.userData.car; for (const s of [1, -1, 1.8, -1.8]) { const x = c.g.position.x + Math.cos(a) * (D.wid + .8) * s, z = c.g.position.z - Math.sin(a) * (D.wid + .8) * s; if (waterAt(x, z) == null) { P.pos.set(x, G.floorAt(x, z, 99), z); break; } } P.vy = 0; P.sp = 0; P.yaw = a; G.sfx('door'); G.ui.refresh(); };
 function driveCar(dt, dx, dz, m) {
   const P = G.P, c = P.car, g = c.g, D = g.userData.car, q = g.position; if (c.yaw == null) c.yaw = g.rotation.y;
@@ -136,6 +138,7 @@ function updateCam(dt) {
     const tilt = Math.max(Math.min(G.camPitch, -.12), G.camPitch - (G.camHill || 0)), pitch = lerp(tilt, Math.max(G.camPitch, .72), G.insideK);
     const ty = P.pos.y + (car ? 1.6 : P.sitting ? .9 : 1.45), want = G._w1 || (G._w1 = new THREE.Vector3()), look = G._w2 || (G._w2 = new THREE.Vector3()); if (G.snapCam) { G.camTy = ty; G.camDist = dist; } G.camTy = damp(G.camTy ?? ty, ty, P.ground || P.car ? 12 : 8, dt); look.set(P.pos.x, G.camTy, P.pos.z);
     want.set(look.x + Math.sin(G.camYaw) * Math.cos(pitch) * G.camDist, look.y + Math.sin(pitch) * G.camDist, look.z + Math.cos(G.camYaw) * Math.cos(pitch) * G.camDist);
+    if (G.deep) G.camDeep(want, look);
     if (!G.inZone) { let lift = 0; for (let k = .35; k <= 1; k += .13) { const x = lerp(look.x, want.x, k), z = lerp(look.z, want.z, k), y = lerp(look.y, want.y, k); lift = Math.max(lift, (Math.max(heightAt(x, z), -.3) + .7 - y) / k); } G.camLift = damp(G.camLift || 0, lift, lift > (G.camLift || 0) ? 14 : 4, dt); want.y += G.camLift; }
     if (G.snapCam) { c.position.copy(want); G.camLook.copy(look); G.snapCam = false; G.camBlend = 1; } else { G.camBlend = Math.min(1, (G.camBlend ?? 1) + dt / 1.1); const k = G.camBlend < 1 ? 1 - Math.exp(-(3 + 14 * G.camBlend) * dt) : 1; c.position.lerp(want, k); G.camLook.lerp(look, k); }
   }
@@ -147,5 +150,5 @@ G.updatePlayer = updatePlayer; G.updateCam = updateCam;
 // Little puffs and sparkles: one reused pool.
 G.initPuffs = () => { const n = 160, m = G.puffs = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.13, 0), new THREE.MeshBasicMaterial({ toneMapped: false }), n); m.frustumCulled = false; G.pf = Array.from({ length: n }, () => ({ l: 0 })); G.pfi = 0; const c = new THREE.Color(); for (let i = 0; i < n; i++) m.setColorAt(i, c); G.scene.add(m); };
 G.puff = (x, y, z, color = 0xffffff, n = 8, o = {}) => { const c = G._pc || (G._pc = new THREE.Color()); for (let i = 0; i < n; i++) { const k = G.pfi = (G.pfi + 1) % 160, f = G.pf[k], a = Math.random() * 6.28, s = (o.s || 2.2) * (.4 + Math.random() * .8); Object.assign(f, { x, y, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: (o.up || 2.5) * (.4 + Math.random()), l: o.l || .7, L: o.l || .7, g: o.g ?? 6, k: o.k || 1 }); G.puffs.setColorAt(k, c.set(Array.isArray(color) ? color[i % color.length] : color)); } G.puffs.instanceColor.needsUpdate = true; };
-G.updatePuffs = dt => { const M = G._pm || (G._pm = new THREE.Matrix4()); G.pf.forEach((f, i) => { if (f.l > 0) { f.l -= dt; f.vy -= f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; const s = Math.max(0, f.l / f.L) * f.k; M.makeScale(s, s, s).setPosition(f.x, f.y, f.z); } else M.makeScale(0, 0, 0); G.puffs.setMatrixAt(i, M); }); G.puffs.instanceMatrix.needsUpdate = true; if (G.mkT > 0) { G.mkT -= dt * 1.6; G.mk.visible = true; G.mk.material.opacity = Math.max(0, G.mkT); G.mk.scale.setScalar(1.6 - G.mkT * .6); } else if (G.mk) G.mk.visible = false; };
+G.updatePuffs = dt => { const M = G._pm || (G._pm = new THREE.Matrix4()); G.pf.forEach((f, i) => { if (f.l > 0) { f.l -= dt; f.vy -= f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; const near = Math.abs(f.x - G.cam.position.x) + Math.abs(f.y - G.cam.position.y) + Math.abs(f.z - G.cam.position.z), s = Math.max(0, f.l / f.L) * f.k * clamp((near - 1.2) / 2, 0, 1); M.makeScale(s, s, s).setPosition(f.x, f.y, f.z); } else M.makeScale(0, 0, 0); G.puffs.setMatrixAt(i, M); }); G.puffs.instanceMatrix.needsUpdate = true; if (G.mkT > 0) { G.mkT -= dt * 1.6; G.mk.visible = true; G.mk.material.opacity = Math.max(0, G.mkT); G.mk.scale.setScalar(1.6 - G.mkT * .6); } else if (G.mk) G.mk.visible = false; };
 G.confetti = (x, y, z, n = 40) => G.puff(x, y, z, [0xff5a6a, 0xffc21f, 0x2f6bff, 0x1fb873, 0xffffff, 0x8b4dff], n, { s: 5, up: 6, l: 1.7, k: 1.3 });

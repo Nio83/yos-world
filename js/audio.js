@@ -18,7 +18,7 @@ let musT = 0, bar = 0;
 function startAmb() { const s = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), a = b.getChannelData(0); let l = 0; for (let i = 0; i < a.length; i++) { l = l * .98 + (Math.random() * 2 - 1) * .02; a[i] = l * 6; } s.buffer = b; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; amb = ac.createGain(); amb.gain.value = 0; s.connect(f).connect(amb).connect(master); s.start(); }
 const CH = [[0, 2, 4], [4, 6, 7], [1, 3, 5], [3, 5, 7]]; // gentle chords
 G.updateAudio = dt => {
-  if (!ac || ac.state !== 'running') return; const p = G.P.pos; if (amb) { let near = 0; if (!G.inZone) for (let i = 0; i < 6; i++) { const a = i * 1.047; if (heightAt(p.x + Math.cos(a) * 16, p.z + Math.sin(a) * 16) < 0) near += .17; } amb.gain.setTargetAtTime(G.inZone ? 0 : (.05 + near * .32) * (.75 + .25 * Math.sin(G.t * .8)), ac.currentTime, .4); }
+  if (!ac || ac.state !== 'running') return; const p = G.P.pos; if (amb) { let near = 0; if (!G.inZone) for (let i = 0; i < 6; i++) { const a = i * 1.047; if (heightAt(p.x + Math.cos(a) * 16, p.z + Math.sin(a) * 16) < 0) near += .17; } amb.gain.setTargetAtTime(G.deep ? .16 + .05 * Math.sin(G.t * .5) : G.inZone ? 0 : (.05 + near * .32) * (.75 + .25 * Math.sin(G.t * .8)), ac.currentTime, .4); }
   if (!G.save.set.music || G.t < musT) return; musT = G.t + 3.4; const c = CH[bar++ % 4], lo = G.inZone ? .5 : G.night > .5 ? .5 : 1; c.forEach((k, i) => tone(N[k] * lo, 3.6, 'sine', i * .05, .055, 0, musicG)); if (Math.random() < .85) for (let i = 0; i < 3; i++) if (Math.random() < .7) tone(N[pick(c) + (Math.random() < .3 ? 2 : 0)] * (lo === 1 ? 2 : 1), 1.1, 'triangle', .5 + i * .85, .032, 0, musicG);
 };
 // Engine hum

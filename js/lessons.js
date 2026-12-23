@@ -12,6 +12,7 @@ const QUESTS = [
   { id: 'copy', region: null, title: 'Brick Copy', skill: 'Looking closely', icon: '🧱', who: 'Finn', gift: 'castle', after: 2, call: 'My brick model fell down! Can you build it again?', how: 'Look at the model. Build the same one.', thanks: 'It matches! You have sharp eyes.', color: '#8b4dff' },
   { id: 'talk', region: null, title: 'Talk Show', skill: 'Conversation', icon: '🎤', who: 'Penny', gift: 'puppy', after: 3, call: 'My talk show starts now, and I need somebody to talk with!', how: 'Listen to what they say. Then pick what fits.', thanks: 'You are so easy to talk to!', color: '#ff5fa2' },
   { id: 'road', region: null, title: 'Stop, Look, Go', skill: 'Street safety', icon: '🚦', who: 'Gus', gift: 'brickcar', after: 4, call: 'I am stuck across the street! Can you get to me safely?', how: 'Stop. Look both ways. Go when it is safe.', thanks: 'You crossed like a pro!', color: '#13a3a3' },
+  { id: 'dive', region: null, title: 'Dive School', skill: 'What things are for', icon: '🤿', who: 'Marlo', gift: 'scuba', after: 1, call: 'Ahoy! I am packing for a deep dive, and I do not know what to bring!', how: 'Listen to what you need. Then pick the thing that helps.', thanks: 'You know what everything is for! Now you can dive deep.', color: '#0fa3d8' },
 ];
 
 // Daily routines, in the right order. "odd" is a card that does not belong (used on the hardest level).
@@ -73,6 +74,7 @@ const LEVELS = {
   shop: [1, 2, 3, 4, 5],                                       // sentence pattern, see quests.js
   copy: [[1, 3], [1, 4], [2, 2], [2, 3], [3, 3]],              // bricks wide, bricks tall
   talk: [2, 3, 3, 4, 4],                                       // choices
+  dive: [2, 3, 3, 4, 4],                                       // choices
   road: [{}, { park: true }, { park: true, two: true }, { park: true, two: true, sign: true }, { park: true, two: true, sign: true, hurry: true }], // parked cars, cars from both sides, a walk sign, a friend who says hurry
 };
 // Talk Show. line = what they say, right = a good answer, not = answers that do not fit, back = what they say next, tip = a small hint.
@@ -107,6 +109,35 @@ const TALKS = [
   { lv: 4, who: 'Tilly', line: 'I am stuck on this puzzle.', right: 'Do you want some help?', not: ['I am great at puzzles.', 'Puzzles are for babies.', 'What time is it?'], back: 'Yes, please! Let us do it together.', feel: 'worried', tip: 'What could you offer?' },
   { lv: 5, who: 'Finn', line: 'Hold your horses!', right: 'Okay, I will wait.', not: ['I do not have a horse.', 'Horses are fast!', 'Which horse?'], back: 'Thanks! I am almost ready.', tip: 'It is a funny way to say wait.' },
   { lv: 5, who: 'Gus', line: 'Everybody laughed when I fell.', right: 'That sounds hard. Are you okay?', not: ['Ha ha, I bet!', 'I never fall.', 'Do you like pie?'], back: 'I am okay now. Thanks, buddy.', feel: 'sad', tip: 'How does Gus feel?' },
+];
+// Dive School. ask = what you need, right = the thing that does it, not = things that do something else, tip = a small hint.
+const USES = [
+  { lv: 1, ask: 'What helps you see under water?', right: ['🥽', 'Goggles'], not: [['🍕', 'Pizza'], ['🧦', 'Socks'], ['🎈', 'Balloon']], tip: 'You wear them over your eyes.' },
+  { lv: 1, ask: 'What do you use to dry off?', right: ['🧻', 'Towel'], not: [['🚗', 'Car'], ['🍌', 'Banana'], ['🔑', 'Key']], tip: 'It is soft, and it soaks up water.' },
+  { lv: 1, ask: 'What do you drink when you are thirsty?', right: ['💧', 'Water'], not: [['👟', 'Shoe'], ['📺', 'TV'], ['🧱', 'Brick']], tip: 'It comes from the sink.' },
+  { lv: 1, ask: 'What keeps the sun out of your eyes?', right: ['🕶️', 'Sunglasses'], not: [['🥄', 'Spoon'], ['🧸', 'Bear'], ['🧀', 'Cheese']], tip: 'You wear them on your face.' },
+  { lv: 1, ask: 'What do you ride in on the water?', right: ['⛵', 'Boat'], not: [['🛏️', 'Bed'], ['🪑', 'Chair'], ['🚲', 'Bike']], tip: 'It floats.' },
+  { lv: 2, ask: 'What tells you what time it is?', right: ['⏰', 'Clock'], not: [['🥽', 'Goggles'], ['🪣', 'Bucket'], ['🧢', 'Hat']], tip: 'It has numbers on it.' },
+  { lv: 2, ask: 'It is dark down there. What helps you see?', right: ['🔦', 'Flashlight'], not: [['🧃', 'Juice'], ['🪥', 'Toothbrush'], ['⚽', 'Ball']], tip: 'It makes light.' },
+  { lv: 2, ask: 'What shows you the way to go?', right: ['🗺️', 'Map'], not: [['🍪', 'Cookie'], ['🧤', 'Gloves'], ['🎸', 'Guitar']], tip: 'It is a picture of places.' },
+  { lv: 2, ask: 'What holds all your things?', right: ['🎒', 'Backpack'], not: [['🔔', 'Bell'], ['🖍️', 'Crayon'], ['🧊', 'Ice']], tip: 'You wear it on your back.' },
+  { lv: 2, ask: 'What do you use to take a picture of a fish?', right: ['📷', 'Camera'], not: [['🍴', 'Fork'], ['☂️', 'Umbrella'], ['🧹', 'Broom']], tip: 'Say cheese!' },
+  { lv: 2, ask: 'What fixes a small cut on your knee?', right: ['🩹', 'Bandage'], not: [['📎', 'Paper clip'], ['🍯', 'Honey'], ['📏', 'Ruler']], tip: 'It is sticky, and you put it on your skin.' },
+  { lv: 3, ask: 'You put this on your skin so the sun does not burn you.', right: ['🧴', 'Sunscreen'], not: [['🥛', 'Milk'], ['🎨', 'Paint'], ['🧂', 'Salt']], tip: 'You rub it on before you go outside.' },
+  { lv: 3, ask: 'It keeps you floating if you can not swim.', right: ['🛟', 'Life ring'], not: [['🪨', 'Rock'], ['⚓', 'Anchor'], ['🧱', 'Brick']], tip: 'It is round, and it floats.' },
+  { lv: 3, ask: 'It holds a boat in one place.', right: ['⚓', 'Anchor'], not: [['🛟', 'Life ring'], ['🪁', 'Kite'], ['🎣', 'Fishing rod']], tip: 'It is very heavy, and it sinks.' },
+  { lv: 3, ask: 'You carry water in it at the beach.', right: ['🪣', 'Bucket'], not: [['🥅', 'Net'], ['🧺', 'Basket'], ['🕶️', 'Sunglasses']], tip: 'It has no holes.' },
+  { lv: 3, ask: 'You look in it to see your own face.', right: ['🪞', 'Mirror'], not: [['📷', 'Camera'], ['🚪', 'Door'], ['📺', 'TV']], tip: 'It is on the bathroom wall.' },
+  { lv: 4, ask: 'You are cold after your swim. What helps?', right: ['🧥', 'Warm coat'], not: [['🍦', 'Ice cream'], ['🥽', 'Goggles'], ['🪭', 'Fan']], tip: 'You want to be warm.' },
+  { lv: 4, ask: 'Your boat has water in it. What do you need?', right: ['🪣', 'Bucket'], not: [['🗺️', 'Map'], ['🧴', 'Sunscreen'], ['⚓', 'Anchor']], tip: 'How can you get the water out?' },
+  { lv: 4, ask: 'Your friend is far away. What helps you talk?', right: ['📱', 'Phone'], not: [['🔭', 'Telescope'], ['👞', 'Shoe'], ['🔦', 'Flashlight']], tip: 'You talk and listen with it.' },
+  { lv: 4, ask: 'You want to see a boat that is far, far away.', right: ['🔭', 'Telescope'], not: [['📱', 'Phone'], ['🕶️', 'Sunglasses'], ['🥽', 'Goggles']], tip: 'It makes far things look big.' },
+  { lv: 4, ask: 'You use it to eat soup, but not to cut.', right: ['🥄', 'Spoon'], not: [['🔪', 'Knife'], ['🍴', 'Fork'], ['✂️', 'Scissors']], tip: 'Soup falls through a fork.' },
+  { lv: 5, ask: 'Which one will NOT help you on a dive?', right: ['🎿', 'Skis'], not: [['🥽', 'Goggles'], ['🔦', 'Flashlight'], ['⌚', 'Watch']], tip: 'Three of these are good under water.' },
+  { lv: 5, ask: 'You lost your flashlight in the dark. What else makes light?', right: ['🕯️', 'Candle'], not: [['🪞', 'Mirror'], ['🧲', 'Magnet'], ['🕶️', 'Sunglasses']], tip: 'It has a small flame.' },
+  { lv: 5, ask: 'You have no bucket. What else could hold water?', right: ['🥤', 'Cup'], not: [['🥅', 'Net'], ['📄', 'Paper'], ['🧦', 'Sock']], tip: 'The water must not leak out.' },
+  { lv: 5, ask: 'Which one do you need BEFORE you go outside to swim?', right: ['🩳', 'Swimsuit'], not: [['🧻', 'Towel'], ['🍽️', 'Dinner'], ['🛏️', 'Bed']], tip: 'What do you put on first?' },
+  { lv: 5, ask: 'It has hands and a face, but it can not wave.', right: ['⏰', 'Clock'], not: [['🧍', 'Person'], ['🤖', 'Robot'], ['🧸', 'Bear']], tip: 'It is a riddle! It tells time.' },
 ];
 const PRAISE = ['Yes!', 'You got it!', 'Nice work!', 'That is right!', 'Great thinking!', 'Way to go, Yo!'];
 const RETRY = ['Not that one. Try again.', 'Good try. Look again.', 'Almost! Try another one.'];

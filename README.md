@@ -23,6 +23,10 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/weather.js` | Rain, snow on the peak, rainbows, and My Album |
 | `js/home.js` | Painting the house, and the quest pictures on its wall |
 | `js/rings.js` | The three wind pads and their glide rings |
+| `js/moves.js` | The dance floor and its dances |
+| `js/details.js` | Catching bugs with the Zevo, and what every gift can do |
+| `js/spots.js` | Small things to do around the island, and the animals |
+| `js/deep.js` | The world under the pond, and Dive School |
 | `js/ferrari.js` | The Ferrari shape data |
 | `js/story.js` | The people, the intro, the ending |
 | `js/world.js` | The island, sky, water and plants |

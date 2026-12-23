@@ -74,7 +74,7 @@ G.makePerson = (o = {}) => {
 // Moves arms and legs. pose: idle, run, air, glide, swim, sit, drive, wave, help, cheer
 G.animPerson = (P, dt) => {
   const r = P.r, s = P.sp; P.ph += dt * (P.pose === 'run' ? 5 + s * .95 : 2.2); const p = P.ph, sw = Math.sin(p), k = 1 - Math.exp(-14 * dt || -99);
-  let T = { lx: 0, rx: 0, ax: sw * .05, bx: -sw * .05, az: .08, bz: -.08, y: 0, bend: 0, hx: 0, hz: 0 };
+  let T = { lx: 0, rx: 0, ax: sw * .05, bx: -sw * .05, az: .08, bz: -.08, y: 0, bend: 0, hx: 0, hy: 0, hz: 0, ry: 0, rz: 0, sx: 0, q: k };
   switch (P.pose) {
     case 'run': { const a = Math.min(1.05, .35 + s * .09); T.lx = sw * a; T.rx = -sw * a; T.ax = -sw * a * .95; T.bx = sw * a * .95; T.y = Math.abs(Math.cos(p)) * .07; T.bend = Math.min(.18, s * .018); break; }
     case 'air': T.lx = -.7; T.rx = .45; T.az = 1.1; T.bz = -1.1; T.ax = T.bx = -.4; break;
@@ -87,11 +87,13 @@ G.animPerson = (P, dt) => {
     case 'cheer': T.az = 2.6 + Math.sin(p * 5) * .2; T.bz = -2.6 - Math.sin(p * 5) * .2; T.y = Math.abs(Math.sin(p * 3)) * .35; break;
     case 'sadidle': T.hx = .3; T.az = .02; T.bz = -.02; T.y = 0; break;
     case 'hold': T.ax = T.bx = -1.35; break;
+    default: G.MOVES?.[P.pose]?.(T, p, P); // dances and other moves, see js/moves.js
   }
   if (P.pose === 'idle') T.y = Math.sin(p) * .012;
-  r.legL.rotation.x += (T.lx - r.legL.rotation.x) * k; r.legR.rotation.x += (T.rx - r.legR.rotation.x) * k;
-  r.armL.rotation.x += (T.ax - r.armL.rotation.x) * k; r.armR.rotation.x += (T.bx - r.armR.rotation.x) * k; r.armL.rotation.z += (-T.az - r.armL.rotation.z) * k; r.armR.rotation.z += (-T.bz - r.armR.rotation.z) * k;
-  r.body.position.y += (T.y - r.body.position.y) * k; r.body.rotation.x += (T.bend - r.body.rotation.x) * k; r.head.rotation.x += (T.hx - T.bend * .5 - r.head.rotation.x) * k;
+  const q = T.q, to = (o, a, v) => { o[a] += (v - o[a]) * q; };
+  to(r.legL.rotation, 'x', T.lx); to(r.legR.rotation, 'x', T.rx); to(r.armL.rotation, 'x', T.ax); to(r.armR.rotation, 'x', T.bx); to(r.armL.rotation, 'z', -T.az); to(r.armR.rotation, 'z', -T.bz);
+  to(r.body.position, 'y', T.y); to(r.body.position, 'x', T.sx); to(r.body.rotation, 'x', T.bend); to(r.body.rotation, 'z', T.rz); r.body.rotation.y += angDiff(r.body.rotation.y, T.ry) * q;
+  to(r.head.rotation, 'x', T.hx - T.bend * .5); to(r.head.rotation, 'y', T.hy); to(r.head.rotation, 'z', T.hz);
   P.blink -= dt; if (P.blink < 0) P.blink = 2 + Math.random() * 3; const e = P.blink < .12 ? .12 : 1; r.eyeL.scale.y = r.eyeR.scale.y = e;
 };
 

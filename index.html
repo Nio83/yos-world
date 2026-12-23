@@ -34,6 +34,9 @@
 <div id="placebar"><button id="pno"></button><button id="pturn"></button><button id="pput"></button></div>
 <div id="breath"><div><div id="bcirc"></div><div id="bdots"></div><div id="bword"></div></div></div>
 <div id="buildbar"></div>
+<div id="dancebar"></div>
+<button id="down" class="mini"></button>
+<div id="air" aria-label="Air"></div>
 <div id="teach" aria-hidden="true"><div><b></b></div><span>Push to walk</span></div>
 
 <div id="qtop"><button id="qquit" aria-label="Take a break"></button><div id="qbars"></div><div id="qgift"></div></div>
@@ -55,7 +58,7 @@
 // Load the 3D library, then the game's own files in order.
 import * as T from 'three';
 window.THREE = T;
-const files = ['util', 'lessons', 'world', 'ferrari', 'models', 'gifts', 'player', 'audio', 'quests', 'fun', 'ui', 'build', 'story', 'explore', 'rings', 'friends', 'weather', 'home', 'main'];
+const files = ['util', 'lessons', 'world', 'ferrari', 'models', 'gifts', 'player', 'audio', 'quests', 'fun', 'ui', 'build', 'story', 'explore', 'rings', 'friends', 'weather', 'home', 'moves', 'details', 'spots', 'deep', 'main'];
 try {
   await Promise.race([document.fonts?.load('700 24px Lexend') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
   for (const f of files) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js'; s.onload = ok; s.onerror = () => no(new Error(f)); document.body.append(s); });
