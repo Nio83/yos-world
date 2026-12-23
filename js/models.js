@@ -90,9 +90,9 @@ G.animPerson = (P, dt) => {
     default: G.MOVES?.[P.pose]?.(T, p, P); // dances and other moves, see js/moves.js
   }
   if (P.pose === 'idle') T.y = Math.sin(p) * .012;
-  const q = T.q, to = (o, a, v) => { o[a] += (v - o[a]) * q; };
+  const q = T.q, to = (o, a, v) => { if (!Number.isFinite(o[a])) o[a] = 0; if (Number.isFinite(v)) o[a] += (v - o[a]) * q; }; // one bad number would hide the whole body for good
   to(r.legL.rotation, 'x', T.lx); to(r.legR.rotation, 'x', T.rx); to(r.armL.rotation, 'x', T.ax); to(r.armR.rotation, 'x', T.bx); to(r.armL.rotation, 'z', -T.az); to(r.armR.rotation, 'z', -T.bz);
-  to(r.body.position, 'y', T.y); to(r.body.position, 'x', T.sx); to(r.body.rotation, 'x', T.bend); to(r.body.rotation, 'z', T.rz); r.body.rotation.y += angDiff(r.body.rotation.y, T.ry) * q;
+  to(r.body.position, 'y', T.y); to(r.body.position, 'x', T.sx); to(r.body.rotation, 'x', T.bend); to(r.body.rotation, 'z', T.rz); to(r.body.rotation, 'y', r.body.rotation.y + angDiff(r.body.rotation.y, T.ry));
   to(r.head.rotation, 'x', T.hx - T.bend * .5); to(r.head.rotation, 'y', T.hy); to(r.head.rotation, 'z', T.hz);
   P.blink -= dt; if (P.blink < 0) P.blink = 2 + Math.random() * 3; const e = P.blink < .12 ? .12 : 1; r.eyeL.scale.y = r.eyeR.scale.y = e;
 };
