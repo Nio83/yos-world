@@ -65,21 +65,29 @@
     const wc = document.createElement('canvas'); wc.width = 512; wc.height = 128; T.wc = wc.getContext('2d'); T.wt = new THREE.CanvasTexture(wc); T.wt.colorSpace = THREE.SRGBColorSpace; T.ws = new THREE.Mesh(new THREE.PlaneGeometry(36, 9), new THREE.MeshBasicMaterial({ map: T.wt, fog: false })); T.ws.rotation.y = Math.PI; root.add(T.ws);
     // A ring marks the next TV. It turns green when the truck is lined up.
     const hm = c => new THREE.MeshBasicMaterial({ color: c, fog: false, depthTest: false, transparent: true, toneMapped: false }); T.ring = new THREE.Mesh(new THREE.TorusGeometry(4, .28, 8, 36), hm('#ffd23f')); T.ring.renderOrder = 8; root.add(T.ring);
+    // The aim mark: where the truck will be when it reaches that TV
+    T.aim = new THREE.Group(); T.aim.add(new THREE.Mesh(new THREE.TorusGeometry(1.5, .22, 8, 28), hm('#ffd23f')), new THREE.Mesh(new THREE.CircleGeometry(.5, 16), hm('#ffd23f'))); T.aim.children[1].rotation.y = Math.PI; T.aim.children.forEach(m => m.renderOrder = 9); root.add(T.aim);
     // Boost flames
     T.fl = [-.6, .6].map(x => { const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 3.6, 10), new THREE.MeshBasicMaterial({ color: '#7ff5ff', transparent: true, opacity: .9 })); m.rotation.x = -Math.PI / 2; m.position.set(x, .9, -4.4); return m; });
     T.ride = new THREE.Group(); root.add(T.ride);
   }
   function setRide() { const r = RIDES[data().ride], g = T.ride; g.clear(); const car = r.make(); g.add(car, ...T.fl); g.wheels = car.wheels; const L = G.save.look, w = T.yo = G.makePerson({ mat: G.mats.own, skin: SKINS[L.skin], hair: HAIRC[L.hair], shirt: SHIRTS[L.shirt], style: L.style, cap: SHIRTS[(L.shirt + 1) % 6] }); w.pose = 'cheer'; w.g.position.set(0, r.top ?? 2, -.1); w.sp = 0; g.add(w.g); }
 
-  // The finger. Wherever it lands is "here"; every drag after that moves the truck the same way by the same amount.
-  const finger = { x: 0, y: 0, sx: 0, sy: 0, x0: 0, y0: 0 }, SIDE = 20, LOW = 1.2, GAIN = () => 36 / Math.min(innerWidth, 430);
-  function anchor() { const F = finger; F.sx = F.x; F.sy = F.y; F.x0 = R.tx; F.y0 = R.ty = clamp(R.y, LOW, TOP - 1); }
+  // The flight stick. The ball on the pad and the truck in the sky always match: ball at the top left, truck at the top left.
+  // Position control like this is quicker and more exact than a stick that sets speed, and there is nothing to overshoot.
+  const SIDE = 17.5, LOW = 3, HIGH = 25, MIDY = (LOW + HIGH) / 2, BALL = 38;
+  const stick = { id: null, fx: 0, fy: 0, ox: 0, oy: 0, x: 0, y: 0, far: false, px: 7.5 }; // finger, grab offset, and ball (pixels from the middle of the pad)
+  function stickSize() { const land = innerWidth > innerHeight; stick.px = land ? clamp((innerHeight - 190 - 2 * BALL) / (HIGH - LOW), 4.4, 6) : clamp((innerWidth - 36 - 2 * BALL) / (2 * SIDE), 5.5, 7.6); const e = el$('mjstick'); e.style.width = 2 * SIDE * stick.px + 2 * BALL + 'px'; e.style.height = (HIGH - LOW) * stick.px + 2 * BALL + 'px'; }
+  function stickMove(dt = 0) {
+    const K = stick, mx = SIDE * K.px, my = (HIGH - LOW) / 2 * K.px; if (K.id !== null) { if (K.far && dt) { const k = Math.exp(-16 * dt); K.ox *= k; K.oy *= k; } K.x = clamp(K.fx - K.ox, -mx, mx); K.y = clamp(K.fy - K.oy, -my, my); }
+    R.tx = -K.x / K.px; R.ty = MIDY - K.y / K.px; el$('mjball').style.transform = `translate(${K.x}px,${K.y}px)`;
+  }
 
   // ---------- One jump ----------
   function reset() {
-    R = { st: 'aim', t: 0, x: 0, y: rampY(-RAMP_LEN) + .1, z: -RAMP_LEN - 3, vy: 0, v: 0, tx: 0, ty: 15, kick: 0, lives: LIVES, turbo: 0, score: 0, newWalls: [], shake: 0, stop: 0, pitch: 0, roll: 0, spinV: 0, n: 0, last: [0, 15], O: [], fov: 0, airT: 0, moved: 0, slow: 0, slowT: 0, dead: 0 };
+    R = { st: 'aim', t: 0, x: 0, y: rampY(-RAMP_LEN) + .1, z: -RAMP_LEN - 3, vy: 0, v: 0, tx: 0, ty: MIDY, lives: LIVES, turbo: 0, score: 0, newWalls: [], shake: 0, stop: 0, pitch: 0, roll: 0, spinV: 0, n: 0, last: [0, 15], O: [], fov: 0, airT: 0, moved: 0, slow: 0, slowT: 0, dead: 0 }; if (stick.id === null) stick.x = stick.y = 0;
     T.d.forEach(d => d.l = 0); for (const k in T.pool) T.pool[k].forEach(g => { g.visible = false; g.o = null; }); for (let i = 0; i < T.tv.n; i++) T.tv.set(i, 0, 0, 0, 0, 0, 0, 0); T.free = [...Array(T.tv.n).keys()];
-    makeWall(0); gen(); view(true); hud(); for (const k of ['mjend', 'mjhint', 'mjpop', 'mjtip']) el$(k).classList.remove('on'); T.yo.pose = 'wave';
+    stickSize(); stickMove(); makeWall(0); gen(); view(true); hud(); for (const k of ['mjend', 'mjhint', 'mjpop', 'mjtip']) el$(k).classList.remove('on'); T.yo.pose = 'wave';
   }
   const ready = () => { el$('mjaim').classList.add('on'); el$('mjbest').textContent = data().hi ? `Best: ${data().hi}` : 'Miss three and you drop'; };
   function makeWall(i) { const z = WALLS[i]; R.W = { i, z: z ?? 1e9, hit: false, p: [] }; T.ws.visible = T.giant.visible = z != null; if (z == null) { for (let k = 0; k < 100; k++) T.wall.set(k, 0, 0, 0, 0, 0, 0, 0); T.wall.done(); return; } for (let k = 0; k < 100; k++) { const c = k % 10, r = Math.floor(k / 10); R.W.p.push({ x: (c - 4.5) * 5.5, y: 2 + r * 3.3, z, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0 }); } const c = T.wc; c.fillStyle = '#e8313a'; c.fillRect(0, 0, 512, 128); c.fillStyle = '#fff'; c.font = FONT(66, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SMASH ME!', 256, 68); T.giant.visible = true; T.giant.position.set(0, 18, z); T.wt.needsUpdate = true; T.ws.position.set(0, 40, z - .6); wallDraw(0); }
@@ -89,7 +97,7 @@
   function gen() {
     while (spot(R.n) < R.z + 150) {
       const n = R.n++, z = spot(n), zone = zoneOf(z); if (GIANTS.includes(n)) { R.last = [0, 15]; continue; }
-      const wide = Math.min(1, .3 + n * .025), step = Math.min(24, 8 + n * .5), [lx, ly] = R.last; const x = clamp(clamp((Math.random() - .5) * 34 * wide, lx - step, lx + step), -17, 17), y = clamp(clamp(15 + (Math.random() - .5) * 20 * wide, ly - step, ly + step), 5, 25);
+      const wide = Math.min(1, .5 + n * .025), step = Math.min(24, 12 + n * .5), [lx, ly] = R.last; const x = clamp(clamp((Math.random() - .5) * 34 * wide, lx - step, lx + step), -17, 17), y = clamp(clamp(15 + (Math.random() - .5) * 20 * wide, ly - step, ly + step), 5, 25);
       if (zone >= 2 && n % 12 === 5) put('z', (x + lx) / 2, (y + ly) / 2, z - GAP / 2); else if (zone >= 1 && !GIANTS.includes(n - 1) && Math.random() < .4 + zone * .05) put('x', (x + lx) / 2, (y + ly) / 2, z - GAP / 2);
       put('tv', x, y, z); R.last = [x, y];
     }
@@ -103,7 +111,7 @@
 
   const SCALE = [0, 2, 4, 7, 9]; const note = n => 261.6 * Math.pow(2, (SCALE[n % 5] + 12 * Math.min(2, Math.floor(n / 5))) / 12);
   const calm = () => G.save.set.calm;
-  function smash(o) { drop(o); R.score++; burst(o.x, o.y, o.z, 16); R.shake = Math.min(.5, R.shake + .25); if (!R.auto) R.stop = .035; hiss(.12, .16, 2600); tone(note((R.score - 1) % 15), .24, 'triangle', 0, .16); tone(note((R.score - 1) % 15) * 2, .12, 'sine', .03, .06); buzz(8); hud(true); }
+  function smash(o) { drop(o); R.score++; if (!R.auto) data().stickTVs = (data().stickTVs || 0) + 1; burst(o.x, o.y, o.z, 16); R.shake = Math.min(.5, R.shake + .25); if (!R.auto) R.stop = .035; hiss(.12, .16, 2600); tone(note((R.score - 1) % 15), .24, 'triangle', 0, .16); tone(note((R.score - 1) % 15) * 2, .12, 'sine', .03, .06); buzz(8); hud(true); }
   function oops() { // missed a TV or hit a bug
     if (R.turbo > 0 || R.dead) return; R.lives--; R.shake = .6; tone(300, .3, 'triangle', 0, .13, 150); buzz(35); hud(); if (R.lives <= 0) { R.dead = .01; R.vy = 7; T.yo.pose = 'air'; tone(400, 1, 'triangle', .1, .13, 80); }
   }
@@ -117,18 +125,17 @@
     if (R.auto) return; if (D.walls <= i) { D.walls = i + 1; R.newWalls.push(i); pop('NEW RIDE!'); G.speak(`You won the ${RIDES[i + 1].n}!`); } else pop('BOOM!');
   }
   function launch() {
-    if (R.st !== 'aim' || R.t < .15) return; R.st = 'run'; R.t = 0; R.v = 22; el$('mjaim').classList.remove('on'); hiss(1.5, .12, 500, 0, 'lowpass'); T.yo.pose = 'glide'; hud(); if (!data().learned || data().runs < 2) el$('mjhint').classList.add('on');
+    if (R.st !== 'aim' || R.t < .15) return; R.st = 'run'; R.t = 0; R.v = 22; el$('mjaim').classList.remove('on'); hiss(1.5, .12, 500, 0, 'lowpass'); T.yo.pose = 'glide'; hud(); if (!data().stick) el$('mjhint').classList.add('on');
   }
 
   function sim(dt) {
     R.t += dt; if (R.st === 'aim') return;
-    if (R.st === 'run') { R.v = Math.min(48, R.v + 46 * dt); R.z += R.v * dt; R.y = rampY(R.z); R.pitch = Math.atan2(rampY(R.z + 1) - rampY(R.z - 1), 2); if (R.z >= 0) { R.st = 'fly'; R.t = 0; R.v = 34; R.vy = 12; R.kick = .45; R.wasKick = true; R.shake = .5; tone(160, .6, 'sine', 0, .22, 760); hiss(.6, .16, 1100); buzz(20); } return; }
+    if (R.st === 'run') { R.v = Math.min(48, R.v + 46 * dt); R.z += R.v * dt; R.y = rampY(R.z); R.pitch = Math.atan2(rampY(R.z + 1) - rampY(R.z - 1), 2); if (R.z >= 0) { R.st = 'fly'; R.t = 0; R.v = 34; R.vy = 6; R.shake = .5; tone(160, .6, 'sine', 0, .22, 760); hiss(.6, .16, 1100); buzz(20); } return; }
     if (R.st === 'end') { R.v = damp(R.v, 0, 3, dt); R.z += R.v * dt; return; }
     R.airT += dt; const turbo = R.turbo > 0; if (turbo) R.turbo -= dt; R.push = !R.dead;
     if (R.dead) { R.dead += dt; R.vy -= 32 * dt; R.y += R.vy * dt; R.v = damp(R.v, 10, 1, dt); R.z += R.v * dt; if (R.y <= .1) { R.y = .1; if (R.vy < -6) { R.vy *= -.35; R.shake = .7; burst(R.x, .4, R.z, 18, .8); hiss(.2, .2, 260, 0, 'lowpass'); } else { R.vy = 0; finish(); } } return; }
-    // The truck goes where the finger has dragged it, and stays there.
-    R.kick = Math.max(0, R.kick - dt); if (R.kick <= 0 && R.wasKick) { R.wasKick = false; anchor(); }
-    if (R.kick > 0) R.vy -= 17 * dt; else R.vy = damp(R.vy, clamp((R.ty - R.y) * 9, -38, 38), 18, dt); R.y = clamp(R.y + R.vy * dt, .6, TOP); R.x = damp(R.x, R.tx, 15, dt);
+    // The truck follows the ball closely, and stays put when the ball does.
+    const k = 1 - Math.exp(-(R.airT < .5 ? 5 : 24) * dt), y0 = R.y; R.x += (R.tx - R.x) * k; R.y += (R.ty - R.y) * k; R.vy = damp(R.vy, (R.y - y0) / dt, 14, dt);
     R.v = damp(R.v, Math.min(78, 29 + R.z * .0085) + (turbo ? 16 : 0), 2, dt); R.z += R.v * dt;
     for (const o of R.O) {
       if (o.dead) continue; const dz = o.z - R.z, tv = o.k === 'tv', bug = o.k === 'x'; if (tv && !o.passed && dz < -3) { o.passed = true; oops(); } if (dz < -14) { drop(o); continue; } if (R.dead) break;
@@ -152,18 +159,19 @@
     G.animPerson(T.yo, dt); T.sh.visible = R.z > 1; T.sh.position.set(R.x, .06, R.z); const sk = 1 + R.y * .03; T.sh.scale.set(sk, sk * 1.5, 1); T.sh.material.opacity = .42 / sk;
     T.ws.visible = T.giant.visible && R.W.z - R.z < 330;
     let nx = null; if (fly && !R.dead) for (const o of R.O) if (!o.dead && o.k === 'tv' && o.z > R.z + 5 && o.z < R.z + 90 && (!nx || o.z < nx.z)) nx = o;
-    T.ring.visible = !!nx; if (nx) { T.ring.position.set(nx.x, nx.y, nx.z - .5); T.ring.scale.setScalar(1.1); T.ring.material.color.set(Math.abs(nx.x - R.x) < 4 && Math.abs(nx.y - R.y - 1) < 3.6 ? '#3dff8a' : '#ffffff'); }
+    T.ring.visible = T.aim.visible = !!nx; if (nx) { T.aim.position.set(R.x, R.y + 1, nx.z - .6); T.ring.position.set(nx.x, nx.y, nx.z - .5); T.ring.scale.setScalar(1.1); T.ring.material.color.set(Math.abs(nx.x - R.x) < 4 && Math.abs(nx.y - R.y - 1) < 3.6 ? '#3dff8a' : '#ffffff'); }
+    const tm = el$('mjmark'), help = nx && (data().stickTVs || 0) < 6; tm.classList.toggle('on', !!help); if (help) tm.style.transform = `translate(${-nx.x * stick.px}px,${(MIDY - nx.y + 1) * stick.px}px)`;
     // Camera
-    R.shake = Math.max(0, R.shake - dt * 1.8); const sh = calm() ? 0 : R.shake * .5; const tall = innerHeight > innerWidth; let cx = R.x * (tall ? .86 : .7), cy = R.y * .82 + 8.4, cz = R.z - (tall ? 15 : 12) - R.v * .04, lx = R.x * (tall ? .86 : .7), ly = R.y * .62 + 6.2, lz = R.z + 16; if (R.st === 'aim') { cx = 3.4; cy = R.y + 6.5; cz = R.z - 13; lx = -2.6; ly = R.y - (tall ? 7 : 5); lz = R.z + 12; } if (R.st === 'end') { const a = R.t * .35 + 2.6; cx = R.x + Math.sin(a) * 11; cz = R.z + Math.cos(a) * 11; cy = R.y + 4.5; lx = R.x; ly = R.y + (tall ? -2.6 : 0); lz = R.z; } if (cz < 0 && (R.st === 'run' || R.st === 'fly')) cy = Math.max(cy, (cz < -RAMP_LEN ? RAMP_TOP : rampY(cz)) + 5.5); cy = Math.max(cy, 3.2);
+    R.shake = Math.max(0, R.shake - dt * 1.8); const sh = calm() ? 0 : R.shake * .5; const tall = innerHeight > innerWidth; const fx = tall ? .81 : .7; let cx = R.x * fx, cy = tall ? R.y * .66 + 10.4 : R.y * .7 + 7.5, cz = R.z - (tall ? 17.5 : 19) - R.v * .03, lx = cx, ly = tall ? R.y * .52 + 7.6 : R.y * .7 + 3.6, lz = R.z + 16; if (R.st === 'aim') { cx = 3.4; cy = R.y + 6.5; cz = R.z - 13; lx = -2.6; ly = R.y - (tall ? 7 : 5); lz = R.z + 12; } if (R.st === 'end') { const a = R.t * .35 + 2.6; cx = R.x + Math.sin(a) * 11; cz = R.z + Math.cos(a) * 11; cy = R.y + 4.5; lx = R.x; ly = R.y + (tall ? -2.6 : 0); lz = R.z; } if (cz < 0 && (R.st === 'run' || R.st === 'fly')) cy = Math.max(cy, (cz < -RAMP_LEN ? RAMP_TOP : rampY(cz)) + 5.5); cy = Math.max(cy, 3.2);
     const c = T.cam || (T.cam = { p: new V3(), l: new V3() }), ck = snap ? 1 : 1 - Math.exp(-(R.st === 'fly' || R.st === 'run' ? 11 : 4) * dt); c.p.x = lerp(c.p.x, cx, ck); c.p.y = lerp(c.p.y, cy, ck); c.p.z = R.st === 'fly' || R.st === 'run' ? (c.off = lerp(c.off ?? -14, cz - R.z, ck), R.z + c.off) : (c.p.z = lerp(c.p.z, cz, ck), c.off = c.p.z - R.z, c.p.z); c.l.set(lerp(c.l.x, lx, ck), lerp(c.l.y, ly, ck), lz);
-    cam.position.set(c.p.x + (Math.random() - .5) * sh, c.p.y + (Math.random() - .5) * sh, c.p.z); P3.copy(c.l); P3.x += X0; cam.lookAt(P3); const f = (tall ? 70 : 54) + (R.st === 'fly' || R.st === 'run' ? clamp((R.v - 25) * .35, 0, 16) + (R.turbo > 0 ? 7 : 0) : 0); R.fov = snap || !R.fov ? f : damp(R.fov, f, 5, dt); cam.fov = R.fov; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+    cam.position.set(c.p.x + (Math.random() - .5) * sh, c.p.y + (Math.random() - .5) * sh, c.p.z); P3.copy(c.l); P3.x += X0; cam.lookAt(P3); const f = (tall ? 70 : 54) + (R.st === 'fly' || R.st === 'run' ? clamp((R.v - 25) * .35, 0, 16) + (R.turbo > 0 ? 7 : 0) : 0); R.fov = snap || !R.fov ? f : damp(R.fov, f, 5, dt); cam.fov = R.fov; cam.aspect = innerWidth / innerHeight; { const on = R.st === 'fly' || R.st === 'run'; R.lift = snap ? 0 : damp(R.lift || 0, on ? (tall ? .13 : 0) : 0, 5, dt); const side = tall ? 0 : (R.side = snap ? 0 : damp(R.side || 0, on ? (2 * SIDE * stick.px + 2 * BALL + 30) / 2 : 0, 5, dt)); cam.setViewOffset(innerWidth, innerHeight, side, R.lift * innerHeight, innerWidth, innerHeight); } // room for the pad cam.updateProjectionMatrix();
   }
   let tvt = 0; function frame(dt) {
-    const real = dt; if (R.stop > 0) { R.stop -= dt; dt *= .12; } const lesson = R.st === 'fly' && R.airT > .45 && !data().learned; if (lesson) { R.slow += real; dt *= .16; if (R.moved > 90 || R.slow > 9) { data().learned = true; pop(R.moved > 90 ? 'THAT IS IT!' : 'GO!'); } }
+    const real = dt; if (R.stop > 0) { R.stop -= dt; dt *= .12; } const lesson = R.st === 'fly' && R.airT > .45 && !data().stick; if (lesson) { R.slow += real; dt *= .16; if (R.moved > 70 || R.slow > 9) { data().stick = true; pop(R.moved > 70 ? 'THAT IS IT!' : 'GO!'); } }
     // The first time he meets a bug or a Zevo, the game slows down for a moment and says what to do.
     if (R.st === 'fly' && !lesson) { const N = data().met, o = R.slowT <= 0 && R.O.find(o => !o.dead && TIPS[o.k] && !N[o.k] && o.z - R.z < 55); if (o) { N[o.k] = 1; R.slowT = 2; const p = el$('mjtip'); p.textContent = TIPS[o.k][0]; p.style.background = TIPS[o.k][1]; G.speak(TIPS[o.k][0]); } if (R.slowT > 0) { R.slowT -= real; dt *= .25; } } el$('mjtip').classList.toggle('on', R.st === 'fly' && R.slowT > 0);
-    if (!paused) sim(dt); view(false, dt); tvt += real; if (tvt > .066) { tvt = 0; const ch = G.chan(0); ch.draw(ch.cx, performance.now() / 1000); ch.tex.needsUpdate = true; }
-    if (R.st === 'fly' && (R.airT > 5 || R.moved > 160)) el$('mjhint').classList.remove('on');
+    stickMove(real); if (!paused) sim(dt); view(false, dt); tvt += real; if (tvt > .066) { tvt = 0; const ch = G.chan(0); ch.draw(ch.cx, performance.now() / 1000); ch.tex.needsUpdate = true; }
+    if (R.st === 'fly' && (R.airT > 6 || R.moved > 160)) el$('mjhint').classList.remove('on');
     music(real); G.R.render(S, cam);
   }
   function music(dt) { if (!ac || ac.state !== 'running' || !G.save.set.music) return; beatT -= dt; if (beatT > 0) return; const fast = R.st === 'fly' || R.st === 'run'; beatT += fast ? .19 : .3; if (beatT < 0) beatT = .1; const n = beat++ % 32, key = [0, -4, 3, -2][Math.floor(n / 8)], f = 110 * Math.pow(2, (key + (zoneOf(R.z) % 3) * 2) / 12); if (n % 2 === 0 || fast) tone(f * (n % 4 === 2 ? 2 : 1), .16, 'triangle', 0, .16, 0, musicG); if (fast && n % 4 === 0) tone(90, .13, 'sine', 0, .3, 45, musicG); if (n % 4 === 2) tone(f * [4, 6, 5, 8][(n >> 2) % 4], .25, 'triangle', 0, .05, 0, musicG); }
@@ -184,14 +192,17 @@
     tapOn(el$('mjagain'), () => { G.sfx('click'); reset(); R.t = 1; launch(); }); if (D.walls) tapOn(el$('mjride'), () => { D.ride = (D.ride + 1) % (Math.min(D.walls, RIDES.length - 1) + 1); G.persist(); G.sfx('pop'); setRide(); T.yo.pose = 'cheer'; el$('mjride').querySelector('span').textContent = 'Ride: ' + RIDES[D.ride].n; });
   }
   function makeUI() {
-    ui$ = document.createElement('div'); ui$.id = 'mj'; ui$.innerHTML = `<div id="mjpad"></div><button id="mjx" aria-label="Back to the island">${svg('x')}</button><div id="mjhead"><b id="mjd">0</b><div id="mjcells"><i></i><i></i><i></i></div></div><div id="mjpop"></div><div id="mjhint"><div class="mjcross"><i></i>${svg('hand')}</div><b>Drag to fly</b></div><div id="mjtip"></div><div id="mjaim"><h2>SIGNAL SMASH</h2><p>Smash every TV</p><button id="mjgo">Play</button><small id="mjbest"></small></div><div id="mjend"></div>`; document.body.append(ui$);
-    const pad = el$('mjpad'); let id = null; const F = finger; const move = () => { const g = GAIN(), x = F.x0 - (F.x - F.sx) * g, y = F.y0 - (F.y - F.sy) * g; R.tx = clamp(x, -SIDE, SIDE); R.ty = clamp(y, LOW, TOP - 1); if (R.tx !== x) { F.x0 = R.tx; F.sx = F.x; } if (R.ty !== y) { F.y0 = R.ty; F.sy = F.y; } }; // at an edge, turning back works right away
-    pad.addEventListener('pointerdown', e => { G.audioOn(); if (R.st === 'aim') launch(); id = e.pointerId; F.x = e.clientX; F.y = e.clientY; anchor(); try { pad.setPointerCapture(id); } catch (x) { } }); pad.addEventListener('pointermove', e => { if (e.pointerId !== id) return; if (R.st === 'fly') R.moved += Math.hypot(e.clientX - F.x, e.clientY - F.y); if (R.st === 'fly' && R.kick > 0 && R.kick < .35) { R.kick = 0; R.wasKick = false; anchor(); } F.x = e.clientX; F.y = e.clientY; move(); }); const up = e => { if (e.pointerId === id) { id = null; } }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
-    tapOn(el$('mjgo'), launch, true); tapOn(el$('mjx'), leave); const K = {}, KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 's' }; const key = (e, d) => { const k = KEY[e.code]; if (!G.arcade || !k) return; e.preventDefault(); e.stopPropagation(); if (d && !e.repeat && R.st === 'aim') { if (k === 's') launch(); return; } K[k] = d; }; addEventListener('keydown', e => key(e, true), true); addEventListener('keyup', e => key(e, false), true); setInterval(() => { if (!G.arcade || R.st !== 'fly') return; const x = (K.l ? 1 : 0) - (K.r ? 1 : 0), y = (K.u ? 1 : 0) - (K.d ? 1 : 0); if (x || y) { R.moved += 5; R.tx = clamp(R.tx + x * .45, -SIDE, SIDE); R.ty = clamp(R.ty + y * .4, LOW, TOP - 1); } }, 16);
+    ui$ = document.createElement('div'); ui$.id = 'mj'; ui$.innerHTML = `<div id="mjpad"></div><button id="mjx" aria-label="Back to the island">${svg('x')}</button><div id="mjhead"><b id="mjd">0</b><div id="mjcells"><i></i><i></i><i></i></div></div><div id="mjpop"></div><div id="mjstick"><div id="mjhint"><b>Hold the ball and slide it</b></div><div class="mjline"></div><div id="mjmark">${svg('tv')}</div><div id="mjball"></div></div><div id="mjtip"></div><div id="mjaim"><h2>SIGNAL SMASH</h2><p>Smash every TV</p><button id="mjgo">Play</button><small id="mjbest"></small></div><div id="mjend"></div>`; document.body.append(ui$);
+    // Only the stick steers. Touching the rest of the screen does nothing.
+    const pad = el$('mjstick'), at = e => { const b = pad.getBoundingClientRect(); stick.fx = e.clientX - b.left - b.width / 2; stick.fy = e.clientY - b.top - b.height / 2; };
+    pad.addEventListener('pointerdown', e => { e.preventDefault(); if (stick.id !== null) return; G.audioOn(); at(e); stick.id = e.pointerId; stick.ox = stick.fx - stick.x; stick.oy = stick.fy - stick.y; stick.far = Math.hypot(stick.ox, stick.oy) > 58; pad.classList.add('held'); try { pad.setPointerCapture(e.pointerId); } catch (x) { } }); // grabbing the ball never makes it jump; touching elsewhere on the pad slides it over
+    pad.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; const x = stick.x, y = stick.y; at(e); stickMove(); if (R.st === 'fly') R.moved += Math.hypot(stick.x - x, stick.y - y); });
+    const up = e => { if (e.pointerId === stick.id) { stick.id = null; pad.classList.remove('held'); } }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, up); addEventListener('resize', () => { if (G.arcade) { stick.x = stick.y = 0; stick.id = null; pad.classList.remove('held'); stickSize(); } });
+    tapOn(el$('mjgo'), launch, true); tapOn(el$('mjx'), leave); const K = {}, KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 's' }; const key = (e, d) => { const k = KEY[e.code]; if (!G.arcade || !k) return; e.preventDefault(); e.stopPropagation(); if (d && !e.repeat && R.st === 'aim') { if (k === 's') launch(); return; } K[k] = d; }; addEventListener('keydown', e => key(e, true), true); addEventListener('keyup', e => key(e, false), true); setInterval(() => { if (!G.arcade || R.st !== 'fly') return; const x = (K.l ? 1 : 0) - (K.r ? 1 : 0), y = (K.u ? 1 : 0) - (K.d ? 1 : 0); if (x || y) { R.moved += 3; stick.x = clamp(stick.x - x * 5, -SIDE * stick.px, SIDE * stick.px); stick.y = clamp(stick.y - y * 5, -(HIGH - LOW) / 2 * stick.px, (HIGH - LOW) / 2 * stick.px); } }, 16);
   }
 
   // ---------- Going in and out ----------
-  const enter = async () => { G.lock = true; G.ui.refresh(); G.ui.hush(); G.sfx('up'); await G.ui.fade(true); G.hush(); if (!S) { build(); makeUI(); } amb?.gain.setTargetAtTime(0, ac.currentTime, .2); setRide(); ui$.classList.add('on'); reset(); ready(); G.arcade = frame; await G.ui.fade(false); if (!data().runs) G.speak('Drag your finger to fly. Smash every TV!'); };
+  const enter = async () => { G.lock = true; G.ui.refresh(); G.ui.hush(); G.sfx('up'); await G.ui.fade(true); G.hush(); if (!S) { build(); makeUI(); } amb?.gain.setTargetAtTime(0, ac.currentTime, .2); setRide(); ui$.classList.add('on'); reset(); ready(); G.arcade = frame; await G.ui.fade(false); if (!data().runs) G.speak('Hold the yellow ball and slide it to fly. Smash every TV!'); };
   const leave = async () => { G.sfx('click'); if (R.st === 'fly' && R.z > 0) finish(); G.persist(); await G.ui.fade(true); G.arcade = null; ui$.classList.remove('on'); el$('mjend').classList.remove('on'); G.lock = false; G.resize(); G.snapCam = true; G.ui.refresh(); await G.ui.fade(false); };
   G.smashPlay = enter;
 
