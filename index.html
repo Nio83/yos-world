@@ -25,12 +25,14 @@
   <button id="goal"><i id="goali"></i><span id="goalt"></span><small id="goald"></small></button>
   <button id="btnbag" aria-label="My gifts"><b id="bagn"></b></button>
   <button id="btnmenu" aria-label="Menu"></button>
+  <button id="btnbuild" aria-label="Build with bricks"></button>
 </div>
 <button id="act"></button>
 <button id="jump"></button>
 <button id="move" class="mini"></button>
 <button id="paint" class="mini"></button>
 <div id="placebar"><button id="pno"></button><button id="pturn"></button><button id="pput"></button></div>
+<div id="buildbar"></div>
 <div id="teach" aria-hidden="true"><div><b></b></div><span>Push to walk</span></div>
 
 <div id="qtop"><button id="qquit" aria-label="Take a break"></button><div id="qbars"></div><div id="qgift"></div></div>
@@ -52,7 +54,7 @@
 // Load the 3D library, then the game's own files in order.
 import * as T from 'three';
 window.THREE = T;
-const files = ['util', 'lessons', 'world', 'ferrari', 'models', 'gifts', 'player', 'audio', 'quests', 'fun', 'ui', 'story', 'main'];
+const files = ['util', 'lessons', 'world', 'ferrari', 'models', 'gifts', 'player', 'audio', 'quests', 'fun', 'ui', 'build', 'story', 'main'];
 try {
   await Promise.race([document.fonts?.load('700 24px Lexend') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
   for (const f of files) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js'; s.onload = ok; s.onerror = () => no(new Error(f)); document.body.append(s); });

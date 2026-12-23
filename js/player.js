@@ -40,6 +40,7 @@ const ray = () => G._ray || (G._ray = new THREE.Raycaster());
 G.screenPos = (x, y, z) => { const v = (G._sp || (G._sp = new THREE.Vector3())).set(x, y, z).project(G.cam); return v.z > 1 ? null : [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight]; };
 G.tap = (x, y) => {
   if (G.onStageTap && G.onStageTap(x, y)) return; if (!G.canMove()) { G.ui.tapDialog?.(); return; }
+  if (G.build) { G.buildTap(x, y); return; }
   if (G.placing) { const p = G.groundAt(x, y); if (p) G.placing.aim = p; return; }
   let best = null, bd = 62; for (const t of G.liveThings()) { const s = G.screenPos(t.x, (t.y ?? G.floorAt(t.x, t.z, 99)) + 1, t.z); if (!s) continue; const d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = t; } }
   const p = G.P.pos; if (best && Math.hypot(best.x - p.x, best.z - p.z) < 40) { if (Math.hypot(best.x - p.x, best.z - p.z) < best.r) { best.act(); return; } if (!G.P.car) { G.walkTo = { x: best.x, z: best.z, thing: best, t: 0 }; G.marker(best.x, best.z); return; } }
