@@ -20,7 +20,8 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/build.js` | Free building with bricks, butterflies and fireflies |
 | `js/explore.js` | The ten lost TVs, and Pip who needs rescuing |
 | `js/friends.js` | Friends who ask for help around the island, and quiet breathing on any seat |
-| `js/smash.js` | Signal Smash, the ramp mini game in Home Meadow |
+| `js/space.js` | Star Hop, the space mini game: twelve planets, seven kinds of flights |
+| `js/shop.js` | Yo Bucks, the Yo Shop, and the things only it sells |
 | `js/weather.js` | Rain, snow on the peak, rainbows, and My Album |
 | `js/home.js` | Painting the house, and the quest pictures on its wall |
 | `js/rings.js` | The three wind pads and their glide rings |
