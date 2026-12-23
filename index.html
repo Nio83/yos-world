@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Yo Signal</title>
-<meta name="claude:search" content="Yo Signal is a 3D open world adventure game for phones. The player walks, swims, glides and drives around a colorful toy-brick island, enters a Quest Zone through a giant TV that says No Signal, plays short learning quests that get easier or harder by themselves, and places the gifts he earns anywhere on the island. Similar to a kids' sandbox or exploration game.">
+<meta name="claude:search" content="Yo Signal is a 3D open world adventure game for phones. The player walks, swims, glides and drives around a colorful toy-brick island, enters a Quest Zone through a giant TV that says No Signal, plays short learning quests that get easier or harder by themselves, places the gifts he earns anywhere on the island, and can walk up to a ramp to play Signal Smash, a simple one-rule mini game about flying a truck into TVs and not missing three. Similar to a kids' sandbox or exploration game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1a2a7a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,7 +58,7 @@
 // Load the 3D library, then the game's own files in order.
 import * as T from 'three';
 window.THREE = T;
-const files = ['util', 'lessons', 'world', 'ferrari', 'models', 'gifts', 'player', 'audio', 'quests', 'fun', 'ui', 'build', 'story', 'explore', 'rings', 'friends', 'weather', 'home', 'moves', 'details', 'spots', 'deep', 'main'];
+const files = ['util', 'lessons', 'world', 'ferrari', 'models', 'gifts', 'player', 'audio', 'quests', 'fun', 'ui', 'build', 'story', 'explore', 'rings', 'friends', 'weather', 'home', 'moves', 'details', 'spots', 'deep', 'smash', 'main'];
 try {
   await Promise.race([document.fonts?.load('700 24px Lexend') ?? 0, new Promise(r => setTimeout(r, 1500))]).catch(() => { });
   for (const f of files) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js'; s.onload = ok; s.onerror = () => no(new Error(f)); document.body.append(s); });
