@@ -59,14 +59,14 @@ G.step = dt => {
 };
 let slow = 0, frames = 0;
 function loop(now) {
-  if (!G.manual) requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; const dt = clamp(raw, .001, .05); G.step(dt); G.R.render(G.scene, G.cam);
+  if (!G.manual) requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; const dt = clamp(raw, .001, .05); if (G.mini) { G.mini.step(dt); G.R.render(G.mini.scene, G.mini.cam); return; } G.step(dt); G.R.render(G.scene, G.cam);
   // If the phone is struggling, quietly lower the sharpness.
   if (G.mode === 'play' && raw < .5) { frames++; slow = lerp(slow, raw, .02); if (frames > 240 && slow > .03 && !G.eased) { G.eased = true; G.R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35)); G.resize(); } }
 }
 
 G.start = () => {
   G.load(); G.cv = el('game'); const R = G.R = new THREE.WebGLRenderer({ canvas: G.cv, antialias: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; G.scene = new THREE.Scene(); G.cam = new THREE.PerspectiveCamera(55, 1, .15, 1300); G.camLook = new THREE.Vector3(); G.focus = new THREE.Vector3(); G.things = []; G.ticks = [];
-  G.initMaterials(); G.buildWorld(); G.buildHouse(); G.buildBigScreen(); G.buildZone(); G.initPlayer(); G.initPuffs(); G.buildFolk(); G.blip = G.makeBlip(); G.scene.add(G.blip.g); G.buildExtras(); G.buildFun(); G.initInput(); G.initUI(); G.initBricks(); G.initLife(); G.initExplore(); G.initRings(); G.initFriends(); G.initWeather(); G.initHome(); G.applySettings();
+  G.initMaterials(); G.buildWorld(); G.buildHouse(); G.buildBigScreen(); G.buildZone(); G.initPlayer(); G.initPuffs(); G.buildFolk(); G.blip = G.makeBlip(); G.scene.add(G.blip.g); G.buildExtras(); G.buildFun(); G.initInput(); G.initUI(); G.initBricks(); G.initLife(); G.initExplore(); G.initRings(); G.initFriends(); G.initWeather(); G.initHome(); G.initLaunch(); G.applySettings();
   const S = G.save; REGIONS.forEach((r, i) => { const q = QUESTS.find(q => q.region === i); G.wake(i, S.done.includes(q.id) ? 1 : 0); }); if (S.win) { G.big.word = 'YO SIGNAL'; G.big.win = 1; } S.world.slice().forEach(G.spawnGift);
   // Title view: slowly circling the island
   G.titleFocus = new THREE.Vector3(0, 8, 0); G.camMode = 'cut'; G.P.who.g.visible = G.blip.g.visible = false; G.P.blob.visible = false; if (!S.seen) REGIONS.forEach((r, i) => G.wake(i, 1)); let ta = .55; G.ticks.push(dt => { if (G.mode !== 'title') return; ta += dt * .035; const wide = innerWidth > innerHeight ? 82 : 118; G.cam.position.set(Math.sin(ta) * wide, 34, Math.cos(ta) * wide + 8); G.camLook.set(0, 13, -4); });

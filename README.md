@@ -30,6 +30,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/player.js` | Touch controls and camera |
 | `js/ui.js`, `css/style.css` | Buttons, cards and menus |
 | `js/audio.js` | Sound, music and voice |
+| `js/launch.js`, `css/launch.css` | Cyber Launch, the truck launching mini game |
 | `js/main.js` | Saving and the game loop |
 
 Progress is saved in the browser under `yo-signal-v1`.
