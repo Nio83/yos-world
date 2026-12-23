@@ -6,7 +6,15 @@ const ICON = {
 Object.assign(ICON, { home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z"/>', book: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2ZM5 17h14M10 8h5"/>', brick: '<path d="M3 10h18v10H3ZM6 10V6h4v4M14 10V6h4v4"/>', broom: '<path d="m4 20 9-9M11 9l4 4 5-1-8-8ZM3 21h6"/>', heart: '<path d="M12 20S3 14.500 3 8.500A4.500 4.500 0 0 1 12 6a4.500 4.500 0 0 1 9 2.500C21 14.500 12 20 12 20Z"/>', fish: '<path d="M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2ZM8 11h.01"/>' });
 const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
 const ui = G.ui = {}; const show = (id, on) => el(id).classList.toggle('on', !!on);
-const tapOn = (e, fn) => e.addEventListener('click', ev => { ev.stopPropagation(); G.audioOn(); fn(ev); });
+// Phones only send a "click" for the first finger on the screen. While one thumb steers, the other thumb's taps have to be read directly.
+// now: act the moment the button is touched (Jump and the yellow button).
+const tapOn = (e, fn, now) => {
+  let done = -1e9, second = null; const go = ev => { ev.stopPropagation(); G.audioOn(); fn(ev); };
+  e.addEventListener('pointerdown', ev => { if (ev.button) return; if (now) { done = performance.now(); go(ev); } else if (!ev.isPrimary) second = ev.pointerId; });
+  e.addEventListener('pointerup', ev => { if (second !== ev.pointerId) return; second = null; const b = e.getBoundingClientRect(); if (ev.clientX < b.left || ev.clientX > b.right || ev.clientY < b.top || ev.clientY > b.bottom) return; done = performance.now(); go(ev); });
+  e.addEventListener('pointercancel', () => { second = null; });
+  e.addEventListener('click', ev => { ev.stopPropagation(); if (ev.detail && performance.now() - done < 700) return; go(ev); });
+};
 
 ui.fade = on => { show('fade', on); return new Promise(r => setTimeout(r, on ? 330 : 120)); };
 let toastTm; ui.toast = (t, sec = 2.4) => { el('toast').textContent = t; show('toast', true); clearTimeout(toastTm); toastTm = setTimeout(() => show('toast', false), sec * 1000); };
@@ -94,7 +102,7 @@ ui.giftWon = id => new Promise(res => { const d = GIFTS[id]; el('gwname').textCo
 ui.paint = () => { const o = G.P.car || near?.o; if (!o) return; const s = ui.sheet(`<h2>Pick a color</h2><div class="sw big">${WRAPS.map((w, i) => `<button data-a="w" data-v="${i}" aria-label="${w[0]}" style="background:${w[1]}"></button>`).join('')}</div>`); btns(s, { w: i => { o.gift.wrap = +i; const n = G.makeTruck(WRAPS[i][1]); o.g.children.slice().forEach(c => o.g.remove(c)); n.children.slice().forEach(c => o.g.add(c)); o.g.wheels = n.wheels; G.sfx('pop'); G.confetti(o.g.position.x, o.g.position.y + 2, o.g.position.z, 26); G.persist(); ui.close(); } }); };
 
 G.initUI = () => {
-  tapOn(el('act'), G.act); tapOn(el('jump'), G.jump); tapOn(el('btnmenu'), ui.menu); tapOn(el('btnbag'), ui.bag); el('btnmenu').innerHTML = svg('menu'); el('btnbag').insertAdjacentHTML('afterbegin', svg('gift')); tapOn(el('goal'), () => { G.speak(goalText); G.showWay(); }); el('sheetx').innerHTML = svg('x'); tapOn(el('sheetx'), () => { G.sfx('click'); ui.close(); }); el('dhear').innerHTML = el('qhear').innerHTML = svg('ear'); tapOn(el('dhear'), () => G.speak(dlgText)); tapOn(el('dnext'), () => dlgNext?.()); tapOn(el('dialog'), () => { });
+  tapOn(el('act'), () => G.act(), true); tapOn(el('jump'), () => G.jump(), true); tapOn(el('btnmenu'), ui.menu); tapOn(el('btnbag'), ui.bag); el('btnmenu').innerHTML = svg('menu'); el('btnbag').insertAdjacentHTML('afterbegin', svg('gift')); tapOn(el('goal'), () => { G.speak(goalText); G.showWay(); }); el('sheetx').innerHTML = svg('x'); tapOn(el('sheetx'), () => { G.sfx('click'); ui.close(); }); el('dhear').innerHTML = el('qhear').innerHTML = svg('ear'); tapOn(el('dhear'), () => G.speak(dlgText)); tapOn(el('dnext'), () => dlgNext?.()); tapOn(el('dialog'), () => { });
   tapOn(el('qhear'), () => G.speak(G.quest?.lastAsk || el('qaskt').textContent)); tapOn(el('big'), () => bigFn?.()); el('qquit').innerHTML = svg('x'); tapOn(el('qquit'), () => { const q = G.quest; if (!q || q.over) return; show('stopbox', true); G.speak('Do you want to take a break?'); }); tapOn(el('stopyes'), () => { show('stopbox', false); G.quest?.quit(); }); tapOn(el('stopno'), () => { show('stopbox', false); G.hush(); });
   el('pturn').innerHTML = svg('turn') + '<span>Turn</span>'; el('pput').innerHTML = svg('check') + '<span>Put here</span>'; el('pno').innerHTML = svg('x') + '<span>Not now</span>'; tapOn(el('pturn'), () => { if (G.placing) { G.placing.a += Math.PI / 4; G.sfx('click'); } }); tapOn(el('pput'), G.placeNow); tapOn(el('pno'), () => G.stopPlacing());
   el('move').innerHTML = svg('hand') + '<span>Move</span>'; tapOn(el('move'), () => { if (near?.o) { const o = near.o; near = null; G.pickUp(o); } }); el('paint').innerHTML = svg('paint') + '<span>Paint</span>'; tapOn(el('paint'), ui.paint); tapOn(el('gwput'), () => ui._gw('put')); tapOn(el('gwlater'), () => ui._gw('later'));

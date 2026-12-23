@@ -63,8 +63,9 @@ G.dressYo = () => { const L = G.save.look, old = G.P.who; if (old) G.scene.remov
 G.teleport = (x, z, yaw, y) => { const P = G.P; P.pos.set(x, y ?? G.floorAt(x, z, 999), z); if (y == null) P.pos.y = G.floorAt(x, z, 999); P.vy = 0; P.sp = 0; P.glide = P.sitting = false; if (yaw != null) { P.yaw = yaw; G.camYaw = yaw + Math.PI; } G.walkTo = null; G.snapCam = true; };
 G.jump = () => {
   const P = G.P; if (!G.canMove() || P.car) { if (P.car) G.sfx('honk'); return; } G.idle = 0; if (P.sitting) { G.stand(); return; }
-  if (P.ground || P.swim) { P.vy = P.swim ? 7 : 8.6; P.ground = false; P.jumpT = G.t; G.sfx('jump'); }
-  else if (!P.glide && G.save.glider) { P.glide = true; P.vy = Math.max(P.vy, -1); G.sfx('glide'); } else if (P.glide) P.glide = false;
+  // A tap just after stepping off an edge still jumps, and a tap just before landing jumps on landing.
+  if (P.ground || P.swim || (!P.glide && P.vy <= 0 && G.t - (P.groundT ?? -9) < .16)) { P.groundT = P.wantJump = -9; P.vy = P.swim ? 7 : 8.6; P.ground = false; P.jumpT = G.t; G.sfx('jump'); }
+  else if (!P.glide && G.save.glider) { P.glide = true; P.vy = Math.max(P.vy, -1); G.sfx('glide'); } else if (P.glide) P.glide = false; else P.wantJump = G.t;
 };
 G.sit = (x, y, z, yaw) => { const P = G.P; P.sitting = { x, y, z, back: P.pos.clone() }; P.pos.set(x, y, z); P.yaw = yaw; P.sp = 0; G.walkTo = null; G.sfx('soft'); };
 G.stand = () => { const P = G.P; if (!P.sitting) return; P.pos.copy(P.sitting.back); P.sitting = null; };
@@ -88,7 +89,7 @@ function updatePlayer(dt) {
   else {
     P.vy -= (P.glide ? 0 : P.vy > 0 ? 21 : 27) * dt; if (P.glide) P.vy = damp(P.vy, G.lift(p) ?? -1.9, 3, dt); const wasAir = !P.ground; p.y += P.vy * dt;
     if (P.ground && P.vy <= 0 && p.y > fl && p.y - fl < .55) p.y = fl; // stick to slopes
-    if (p.y <= fl) { if (wasAir && P.vy < -5) { G.sfx('land'); G.puff(p.x, fl + .1, p.z, 0xffffff, 6); } p.y = fl; P.vy = 0; P.ground = true; P.glide = false; } else P.ground = false;
+    if (p.y <= fl) { if (wasAir && P.vy < -5) { G.sfx('land'); G.puff(p.x, fl + .1, p.z, 0xffffff, 6); } p.y = fl; P.vy = 0; P.ground = true; P.glide = false; P.groundT = G.t; if (G.t - (P.wantJump ?? -9) < .18) G.jump(); } else P.ground = false;
     if (water != null && p.y < water - .9 && P.vy < 0) { if (wasAir && P.vy < -3) { G.sfx('splash'); G.puff(p.x, water + .1, p.z, 0xffffff, 16); } }
   }
   w.pose = G.pose || (P.swim ? 'swim' : P.glide ? 'glide' : !P.ground && G.t - (P.jumpT || 0) < 3 && p.y - fl > .25 ? 'air' : P.sp > .3 ? 'run' : 'idle'); w.sp = P.sp;
