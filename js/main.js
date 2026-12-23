@@ -12,12 +12,19 @@ G.resize = () => { G.R.setSize(innerWidth, innerHeight, false); G.cam.aspect = i
 // ---------- Blip ----------
 G.blipFace = (f, s = 2) => { G.blip.face = f; G.blip.faceT = s; };
 G.blipPoint = (x, y, z) => { G.blip.at = x == null ? null : [x, y, z]; };
+const _bt = new THREE.Vector3();
 function updateBlip(dt) {
   const B = G.blip, g = B.g, P = G.P.pos; B.talk = Math.max(0, B.talk - dt); if (B.faceT > 0) { B.faceT -= dt; if (B.faceT <= 0) B.face = 'happy'; }
-  let tx, ty, tz, look = null; G.wayT = Math.max(0, (G.wayT || 0) - dt);
-  if (B.to) { tx = B.to[0]; tz = B.to[2]; ty = heightAt(tx, tz) + 1.9; look = P; } else if (G.stageYo) { const s = G.stageYo; if (B.at) { [tx, ty, tz] = B.at; ty += .3; if (B.face !== 'sad') { B.face = 'arrow'; B.faceT = .3; } } else { tx = s.x - .95; ty = s.y + 1.9; tz = s.z + .2; } }
-  else { const c = G.camYaw, right = [Math.cos(c), -Math.sin(c)], gl = G.goal; tx = P.x + right[0] * 1.25; tz = P.z + right[1] * 1.25; ty = P.y + (G.P.car ? 2.9 : 1.95); if (gl) { const dx = gl.x - P.x, dz = gl.z - P.z, d = Math.hypot(dx, dz); if (d > 7 && (G.wayT > 0 || G.idle > 14)) { const k = Math.min(3.2, d); tx = P.x + dx / d * k; tz = P.z + dz / d * k; ty = P.y + 1.9; if (B.talk <= 0) { B.face = Math.sin(G.t * 2) > -.4 ? 'arrow' : 'happy'; B.faceT = .3; } } } }
-  ty += Math.sin(G.t * 2.2) * .09; const far = Math.hypot(g.position.x - tx, g.position.z - tz) > 30; if (far) g.position.set(tx, ty, tz); else { g.position.x = damp(g.position.x, tx, 4.5, dt); g.position.y = damp(g.position.y, ty, 5, dt); g.position.z = damp(g.position.z, tz, 4.5, dt); }
+  let tx, ty, tz, look = null, beside = false; G.wayT = Math.max(0, (G.wayT || 0) - dt);
+  if (B.to) { tx = B.to[0]; tz = B.to[2]; ty = heightAt(tx, tz) + 1.9; look = P; } else if (G.stageYo) { const s = G.stageYo; if (B.at) { [tx, ty, tz] = B.at; ty += .3; if (B.face !== 'sad') { B.dir = Math.PI; B.face = 'arrow'; B.faceT = .3; } } else { tx = s.x - .95; ty = s.y + 1.9; tz = s.z + .2; } }
+  else {
+    // Exploring: he floats beside Yo and a little ahead, always on the right side of the screen, so he never covers him.
+    const c = G.camYaw, rx = Math.cos(c), rz = -Math.sin(c), fx = -Math.sin(c), fz = -Math.cos(c), car = G.P.car, inside = G.insideK > .5, O = B.off || (B.off = { r: 2, f: 2, y: P.y }), ahead = inside ? .6 : car ? 1 : 2.4, half = Math.tan(G.cam.fov * Math.PI / 360) * G.cam.aspect * ((G.camDist || 7) + ahead);
+    O.r = damp(O.r, clamp(half * .66, car ? 1.9 : 1.35, car ? 3.4 : 2.5), 4, dt); O.f = damp(O.f, ahead, 4, dt); tx = P.x + rx * O.r + fx * O.f; tz = P.z + rz * O.r + fz * O.f; O.y = damp(O.y, Math.max(P.y + (car ? 2.3 : 1.9), G.inZone ? -99 : heightAt(tx, tz) + 1.3), 6, dt); ty = O.y; beside = true;
+    const gl = G.goal; if (gl) { const dx = gl.x - P.x, dz = gl.z - P.z; if (Math.hypot(dx, dz) > 7 && (G.wayT > 0 || G.idle > 14)) { B.dir = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz); if (B.talk <= 0) { B.face = Math.sin(G.t * 2) > -.6 ? 'arrow' : 'happy'; B.faceT = .3; } } else if (B.face !== 'arrow') B.dir = 0; }
+  }
+  ty += Math.sin(G.t * 2.2) * .09; const far = Math.hypot(g.position.x - tx, g.position.z - tz) > 30; // Coming from somewhere else he flies over smoothly; once beside Yo he keeps his place, even when Yo runs or turns.
+  B.join = beside && !far ? Math.min(1, (B.join || 0) + dt / 1.2) : 0; if (far) { g.position.set(tx, ty, tz); B.join = beside ? 1 : 0; } else if (B.join >= 1) g.position.set(tx, ty, tz); else if (B.join > 0) g.position.lerp(_bt.set(tx, ty, tz), 1 - Math.exp(-(4 + 40 * B.join ** 3) * dt)); else { g.position.x = damp(g.position.x, tx, 4.5, dt); g.position.y = damp(g.position.y, ty, 5, dt); g.position.z = damp(g.position.z, tz, 4.5, dt); }
   const l = look || G.cam.position, a = Math.atan2(l.x - g.position.x, l.z - g.position.z); g.rotation.y += angDiff(g.rotation.y, a) * Math.min(1, dt * 6); g.rotation.z = Math.sin(G.t * 1.7) * .06; B.fl.scale.y = .8 + Math.sin(G.t * 30) * .2; B.draw();
 }
 
@@ -46,7 +53,7 @@ G.step = dt => {
   G.quest?.ticks.slice().forEach(f => f(dt)); G.giftG && G.giftTick?.(dt); G.introTick?.(dt);
   if (!G.inZone) { G.updateFolk(dt); for (const o of G.placed) if (o.g.userData.tick && o.g.position.distanceToSquared(G.focus) < 4900) o.g.userData.tick(dt); G.ticks.forEach(f => f(dt)); updateExtras(dt); G.updatePatches(); G.updatePlacing(dt); const hin = G.homeView ? G.homeView === 'in' : G.insideHouse(P.pos) && G.camMode === 'follow'; G.houseRoof.visible = !hin; }
   G.updateCam(dt); updateBlip(dt); G.updateSky(dt); G.updateWeather(dt); G.updateTVs(dt); G.updatePuffs(dt); G.updateAudio(dt); G.ui.tick(); G.ui.drawLook();
-  const air = P.glide ? 2 : P.ground ? 0 : 1; if (air !== airWas) { airWas = air; G.ui.refresh(); }
+  const air = P.glide ? 2 : P.ground || P.swim ? 0 : 1; if (air !== airWas) { airWas = air; G.ui.refresh(); }
   nearT -= dt; if (nearT < 0) { nearT = .08; let b = null, bd = 1e9; if (G.mode === 'play' && !G.lock && !P.car && !P.sitting) for (const t of G.liveThings()) { const d = Math.hypot(t.x - P.pos.x, t.z - P.pos.z) - (t.big ? 1 : 0); if (d < t.r && d - (t.o ? 0 : .4) < bd && Math.abs((t.y ?? P.pos.y) - P.pos.y) < 4) { bd = d; b = t; } } G.ui.near(b); const air = !P.ground && !P.swim; if (air !== G._air) { G._air = air; G.ui.refresh(); } G.ui.goalDist(G.goal && !G.inZone ? Math.hypot(G.goal.x - P.pos.x, G.goal.z - P.pos.z) : null); }
   regT -= dt; if (regT < 0 && G.mode === 'play' && !G.inZone && !G.lock) { regT = 1; const r = G.regionAt(P.pos.x, P.pos.z); if (r !== regNow) { regNow = r; if (r != null && r !== G._reg) { G._reg = r; if (!G.course) G.ui.toast(REGIONS[r].name); } } if (Math.floor(G.t) % 12 === 0) G.persist(); }
 };
