@@ -143,7 +143,9 @@ function updateCam(dt) {
     if (G.snapCam) { c.position.copy(want); G.camLook.copy(look); G.snapCam = false; G.camBlend = 1; } else { G.camBlend = Math.min(1, (G.camBlend ?? 1) + dt / 1.1); const k = G.camBlend < 1 ? 1 - Math.exp(-(3 + 14 * G.camBlend) * dt) : 1; c.position.lerp(want, k); G.camLook.lerp(look, k); }
   }
   c.lookAt(G.camLook); if (G.shake > 0 && !G.save.set.calm) { G.shake -= dt; c.position.y += Math.sin(G.t * 60) * G.shake * .25; }
-  const vu = G.viewUp || 0; if (vu) c.setViewOffset(innerWidth, innerHeight, 0, vu * innerHeight / 2, innerWidth, innerHeight); else if (c.view) c.clearViewOffset();
+  // While he dances, the picture slides over a little to make room for the dance buttons.
+  const land = innerWidth > innerHeight; G.danceK = damp(G.danceK || 0, G.dance ? 1 : 0, 5, dt); if (G.danceK < .002) G.danceK = 0;
+  const vx = land ? -G.danceK * 46 : 0, vy = ((G.viewUp || 0) / 2 + (land ? 0 : G.danceK * .08)) * innerHeight; if (vx || vy) c.setViewOffset(innerWidth, innerHeight, vx, vy, innerWidth, innerHeight); else if (c.view) c.clearViewOffset();
 }
 G.updatePlayer = updatePlayer; G.updateCam = updateCam;
 
