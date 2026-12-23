@@ -119,13 +119,20 @@ G.cutTo = (pos, look, s = 0) => { G.camMode = 'cut'; const a = G.cam.position.cl
 G.camFollow = snap => { G.camMode = 'follow'; if (snap) G.snapCam = true; else G.camBlend = 0; };
 // Show a box of this size, whatever the screen shape. low = pixels covered by cards at the bottom, [phone upright, phone sideways].
 G.frameStage = (cx, cy, cz, w, h, { tilt = .28, turn = 0, low = [120, 60], s = 0 } = {}) => { const f = G.cam.fov * Math.PI / 360, asp = innerWidth / innerHeight, side = innerWidth > innerHeight, Hh = innerHeight, tall = Hh > 560, top = side && !tall ? 66 : 150, bot = side && !tall ? low[1] : low[0], vis = Math.max(.3, 1 - (top + bot) / Hh), up = (bot - top) / Hh; if (!side) w *= .9; const d = Math.max(h / 2 / Math.tan(f) / vis, w / 2 / Math.tan(f) / asp) * 1.08; G.viewUp = up; const p = [cx + Math.sin(turn) * Math.cos(tilt) * d, cy + Math.sin(tilt) * d, cz + Math.cos(turn) * Math.cos(tilt) * d]; G.stageCam = [cx, cy, cz, w, h, { tilt, turn, low }]; return G.cutTo(p, [cx, cy, cz], s); };
+// How much to tip the view for the hill ahead: up on a climb, down on the way down. Measured over 11 meters, so small bumps do nothing.
+function hillTilt() {
+  const P = G.P, p = P.pos; if (G.inZone || G.placing || G.build || P.sitting || P.swim || P.glide || G.insideHouse?.(p)) return 0;
+  const x = -Math.sin(G.camYaw), z = -Math.cos(G.camYaw), h = d => Math.max(0, heightAt(p.x + x * d, p.z + z * d)), a = Math.atan(((h(9) + h(6)) / 2 - h(-2)) / 9.5);
+  return Math.abs(a) < .05 ? 0 : a > 0 ? Math.min(.95, a * 1.15) : Math.max(-.3, a * .45);
+}
 function updateCam(dt) {
   const P = G.P, c = G.cam; G.lookT -= dt;
   if (G.camMode === 'follow') {
     const car = P.car, inside = G.insideHouse?.(P.pos), [ix] = readInput(), mv = P.sp > .5; G.viewUp = damp(G.viewUp || 0, 0, 5, dt); if (Math.abs(G.viewUp) < .002) G.viewUp = 0;
     // The camera swings behind him on its own, so one thumb is enough.
     if (mv && G.lookT < 0) { if (stick || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight) G.camYaw -= ix * (car ? 1.9 : 1.55) * dt * Math.min(1, P.sp / 5); else if (G.walkTo) G.camYaw += angDiff(G.camYaw, P.yaw + Math.PI) * (1 - Math.exp(-1.1 * dt)); G.camPitch = damp(G.camPitch, P.glide ? .48 : G.placing ? .6 : car ? .3 : .34, .9, dt); }
-    const wide = innerWidth > innerHeight ? 1 : 1.12, dist = (inside ? 7.4 : car ? 11 + P.sp * .12 : P.glide ? 9 : P.sitting ? 6 : 7) * wide * (G.zoom || 1); G.camDist = damp(G.camDist, dist, 4, dt); G.insideK = damp(G.insideK || 0, inside ? 1 : 0, 5, dt); const pitch = lerp(G.camPitch, Math.max(G.camPitch, .72), G.insideK);
+    const wide = innerWidth > innerHeight ? 1 : 1.12, dist = (inside ? 7.4 : car ? 11 + P.sp * .12 : P.glide ? 9 : P.sitting ? 6 : 7) * wide * (G.zoom || 1); G.camDist = damp(G.camDist, dist, 4, dt); G.insideK = damp(G.insideK || 0, inside ? 1 : 0, 5, dt); if (G.snapCam) G.camHill = hillTilt(); else if (P.ground || P.car || P.glide || P.swim) G.camHill = damp(G.camHill || 0, hillTilt(), 2.4, dt);
+    const tilt = Math.max(Math.min(G.camPitch, -.12), G.camPitch - (G.camHill || 0)), pitch = lerp(tilt, Math.max(G.camPitch, .72), G.insideK);
     const ty = P.pos.y + (car ? 1.6 : P.sitting ? .9 : 1.45), want = G._w1 || (G._w1 = new THREE.Vector3()), look = G._w2 || (G._w2 = new THREE.Vector3()); if (G.snapCam) { G.camTy = ty; G.camDist = dist; } G.camTy = damp(G.camTy ?? ty, ty, P.ground || P.car ? 12 : 8, dt); look.set(P.pos.x, G.camTy, P.pos.z);
     want.set(look.x + Math.sin(G.camYaw) * Math.cos(pitch) * G.camDist, look.y + Math.sin(pitch) * G.camDist, look.z + Math.cos(G.camYaw) * Math.cos(pitch) * G.camDist);
     if (!G.inZone) { let lift = 0; for (let k = .35; k <= 1; k += .13) { const x = lerp(look.x, want.x, k), z = lerp(look.z, want.z, k), y = lerp(look.y, want.y, k); lift = Math.max(lift, (Math.max(heightAt(x, z), -.3) + .7 - y) / k); } G.camLift = damp(G.camLift || 0, lift, lift > (G.camLift || 0) ? 14 : 4, dt); want.y += G.camLift; }
