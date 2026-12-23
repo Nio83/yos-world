@@ -193,7 +193,7 @@ G.buildHouse = () => {
   lg(3.8, 1, 1.2, '#e8313a'); lg(4.2, 1, 1.2, '#2f6bff'); lg(4, 1.2, 1.2, '#ffc21f'); lg(4.6, 1, 1.7, '#1fb873'); lg(4.6, 1.2, 1.7, '#fff'); lg(4.6, 1.4, 1.7, '#e8313a'); lg(3.8, 1, 1.8, '#8b4dff', .54);
   f.rbox(1.9, 2.4, .8, .08, '#7fb7ff', 4.6, 1.25, -4.3).box(.03, 2.1, .02, '#4f86d6', 4.6, 1.25, -3.89).ball(.05, 1, '#ffd84a', 4.45, 1.25, -3.87).ball(.05, 1, '#ffd84a', 4.75, 1.25, -3.87);
   f.rbox(2.6, .5, 1, .16, '#ff7a59', .6, .42, 1.1).rbox(2.6, .8, .35, .14, '#ff7a59', .6, .75, 1.6).rbox(.35, .7, 1, .13, '#f0573f', -.75, .55, 1.1).rbox(.35, .7, 1, .13, '#f0573f', 1.95, .55, 1.1);
-  g.add(f.mesh()); col(-4.6, -2.9, 1.05, 1.7, .85); col(.6, -4.4, 1.8, .35, .65); col(4.2, 1.4, .95, .7, .92); col(4.6, -4.3, .95, .4, 2.5); col(.6, 1.35, 1.45, .5, .67);
+  const inside = f.mesh(); g.add(inside); G.houseMesh = { walls, roof: G.houseRoof, inside }; col(-4.6, -2.9, 1.05, 1.7, .85); col(.6, -4.4, 1.8, .35, .65); col(4.2, 1.4, .95, .7, .92); col(4.6, -4.3, .95, .4, 2.5); col(.6, 1.35, 1.45, .5, .67);
   const tv = G.makeTV(2.9, 0); tv.position.set(.6, .62, -4.35); g.add(tv); G.homeTV = tv.userData.tv;
   G.things.push({ x: P.x + .6, z: P.z - 3.2, r: 1.9, label: 'Change channel', icon: 'tv', act() { G.sfx('click'); G.say('Blip', CHANNELS[(G.homeTV.ch + 1) % CHANNELS.length].name + '.', { quick: true }); G.homeTV.next(); } },
     { x: P.x + .6, z: P.z + 1.1, r: 1.3, label: 'Sit', icon: 'sit', act: () => G.sit(P.x + .6, y + .62, P.z + 1, Math.PI) },

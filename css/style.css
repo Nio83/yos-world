@@ -98,3 +98,8 @@ body.photo > *:not(#game):not(#toast) { display: none !important; }
 .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 12px; } .album div { background: var(--soft); border-radius: 18px; padding: 12px 6px; display: grid; justify-items: center; gap: 2px; text-align: center; } .album i { font-style: normal; font-size: 34px; filter: grayscale(1); opacity: .45; } .album b { font-size: 14px; line-height: 1.2; } .album small { font-size: 13px; }
 .album .got { background: #ffe9a8; } .album .got i { filter: none; opacity: 1; }
 @media (max-height: 520px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Decorating the house: the panel stays low so the house is in view */
+#sheet.low { background: none; place-items: end center; } .parts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 12px 0; } .parts button { min-height: 60px; background: var(--soft); border-radius: 16px; display: grid; place-items: center; font-size: 14px; font-weight: 700; padding: 6px; } .parts i { font-style: normal; font-size: 24px; } .parts .sel { box-shadow: inset 0 0 0 3px #2f6bff; }
+#sheet.low .sw { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 6px; } #sheet.low .sw button { width: 100%; height: 46px; box-shadow: inset 0 0 0 1px rgba(19, 32, 74, .25); } #sheet.low .sw .sel { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #2f6bff; }
+@media (max-height: 520px) { #sheet.low { place-items: center end; } #sheet.low .box { width: 330px; } }
