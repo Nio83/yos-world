@@ -18,6 +18,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/gifts.js` | The gifts and how they are placed |
 | `js/fun.js` | Puppy, brick car, fishing, and the Talk Show and street safety quests |
 | `js/build.js` | Free building with bricks, butterflies and fireflies |
+| `js/explore.js` | The ten lost TVs, and Pip who needs rescuing |
 | `js/ferrari.js` | The Ferrari shape data |
 | `js/story.js` | The people, the intro, the ending |
 | `js/world.js` | The island, sky, water and plants |

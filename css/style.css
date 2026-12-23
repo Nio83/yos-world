@@ -84,3 +84,4 @@ body.photo > *:not(#game):not(#toast) { display: none !important; }
 @media (max-width: 420px) { #goal { font-size: 15px; } .prog { grid-template-columns: 1fr 84px 84px; } .look { grid-template-columns: 38% 1fr; gap: 10px; } .sw button { width: 38px; height: 38px; } .sw.txt button { padding: 0 8px; height: 40px; } }
 @media (min-width: 700px) and (min-height: 600px) { #title h1 { font-size: 130px; } }
 @media (prefers-reduced-motion: reduce) { .card, #act.pop, #qbars b.lit { animation: none; } .card.glow, #big.glow { animation: none; box-shadow: 0 0 0 8px var(--go); } }
+.look + .main { position: sticky; bottom: 0; z-index: 2; }

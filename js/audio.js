@@ -33,7 +33,7 @@ const loadV = () => { try { G.voices = speechSynthesis.getVoices().filter(v => /
 if ('speechSynthesis' in window) { loadV(); speechSynthesis.addEventListener?.('voiceschanged', loadV); }
 // Says it out loud. Resolves when done (or right away with the voice off).
 G.speak = text => new Promise(res => {
-  const S = G.save.set, est = 350 + text.length * 62; if (G.blip) G.blip.talk = est / 1000; if (!S.voice || !S.sound || !('speechSynthesis' in window)) { setTimeout(res, Math.min(1500, est * .5)); return; }
+  if (!G.voices.length && 'speechSynthesis' in window) loadV(); const S = G.save.set, est = 350 + text.length * 62; if (G.blip) G.blip.talk = est / 1000; if (!S.voice || !S.sound || !('speechSynthesis' in window)) { setTimeout(res, Math.min(1500, est * .5)); return; }
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[“”"]/g, '')); const v = G.voices.find(v => v.name === S.vname) || autoV; if (v) { u.voice = v; u.lang = v.lang; } u.rate = S.calm ? .88 : .96; let done = 0; const end = () => { if (!done) { done = 1; if (G.blip) G.blip.talk = 0; res(); } }; u.onend = u.onerror = end; setTimeout(end, est * 1.8 + 1500); G._u = u; speechSynthesis.speak(u); } catch (e) { res(); }
 });
 G.hush = () => { try { speechSynthesis.cancel(); } catch (e) { } };

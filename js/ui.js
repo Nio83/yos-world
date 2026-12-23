@@ -11,7 +11,7 @@ const tapOn = (e, fn) => e.addEventListener('click', ev => { ev.stopPropagation(
 ui.fade = on => { show('fade', on); return new Promise(r => setTimeout(r, on ? 330 : 120)); };
 let toastTm; ui.toast = (t, sec = 2.4) => { el('toast').textContent = t; show('toast', true); clearTimeout(toastTm); toastTm = setTimeout(() => show('toast', false), sec * 1000); };
 
-ui.hush = () => show('toast', false);
+ui.hush = () => { show('toast', false); ui.bubble(null); if (G.pip) G.pip.near = null; };
 
 // ---------- Talking ----------
 let dlgNext = null, dlgText = '';
@@ -51,7 +51,7 @@ let bigFn; ui.big = (o, fn) => { const b = el('big'); if (!o) { show('big', fals
 ui.bigRing = k => el('big').style.setProperty('--k', k); ui.bigPulse = p => el('big').classList.toggle('glow', p);
 let bubFn; ui.bubble = (t, pos) => { bubFn = pos; if (t) el('bubble').textContent = t; show('bubble', !!t); };
 ui.want = (pic, n = 1, col) => { const w = el('want'); if (!pic) { show('want', false); return; } w.innerHTML = Array(n).fill(`<i style="${col ? `background:${col}` : ''}">${pic}</i>`).join(''); w.classList.toggle('col', !!col); show('want', true); };
-ui.tick = () => { if (bubFn) { const p = bubFn(), b = el('bubble'); if (p) b.style.transform = `translate(${clamp(p[0], 100, innerWidth - 100)}px,${Math.max(120, p[1])}px) translate(-50%,-100%)`; } };
+ui.tick = () => { if (bubFn) { const p = bubFn(), b = el('bubble'); if (p) b.style.transform = `translate(${clamp(p[0], 100, innerWidth - 100)}px,${Math.max(G.mode === 'play' ? 200 : 120, p[1])}px) translate(-50%,-100%)`; } };
 
 // ---------- Panels ----------
 let sheetClose = null;
