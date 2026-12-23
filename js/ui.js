@@ -49,7 +49,7 @@ ui.stripAt = k => [...el('strip').children].forEach((e, i) => { e.classList.togg
 ui.stripHide = h => el('strip').classList.toggle('hide', h);
 let bigFn; ui.big = (o, fn) => { const b = el('big'); if (!o) { show('big', false); bigFn = null; return; } if (fn) bigFn = fn; b.dataset.c = o.color; b.firstElementChild.textContent = o.label; if ('ring' in o) { b.classList.toggle('ring', o.ring != null); ui.bigRing(0); } show('big', true); };
 ui.bigRing = k => el('big').style.setProperty('--k', k); ui.bigPulse = p => el('big').classList.toggle('glow', p);
-let bubFn; ui.bubble = (t, pos) => { bubFn = pos; if (t) el('bubble').textContent = t; show('bubble', !!t); };
+let bubFn; ui.bubble = (t, pos) => { bubFn = pos; if (t) el('bubble').textContent = t; show('bubble', !!t); ui.tick(); };
 ui.want = (pic, n = 1, col) => { const w = el('want'); if (!pic) { show('want', false); return; } w.innerHTML = Array(n).fill(`<i style="${col ? `background:${col}` : ''}">${pic}</i>`).join(''); w.classList.toggle('col', !!col); show('want', true); };
 ui.tick = () => { if (bubFn) { const p = bubFn(), b = el('bubble'); if (p) b.style.transform = `translate(${clamp(p[0], 100, innerWidth - 100)}px,${Math.max(G.mode === 'play' ? 200 : 120, p[1])}px) translate(-50%,-100%)`; } };
 
