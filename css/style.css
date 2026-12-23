@@ -107,7 +107,9 @@ body.photo > *:not(#game):not(#toast) { display: none !important; }
 /* Dancing */
 #dancebar { position: absolute; left: calc(12px + var(--l)); right: calc(12px + var(--r)); bottom: calc(164px + var(--b)); display: none; gap: 8px; overflow-x: auto; padding: 4px 4px 9px; touch-action: pan-x; scrollbar-width: none; -webkit-overflow-scrolling: touch; } #dancebar::-webkit-scrollbar { display: none; } #dancebar.on { display: flex; }
 #dancebar button { flex: none; min-width: 84px; min-height: 76px; padding: 6px 10px; background: #fff; border-radius: 20px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 15px; box-shadow: 0 5px 0 rgba(18, 34, 74, .28); } #dancebar i { font-size: 30px; line-height: 1.15; } #dancebar .sel { background: var(--go); box-shadow: 0 5px 0 var(--goD); }
-@media (orientation: landscape) and (max-height: 520px) { #dancebar { right: calc(240px + var(--r)); bottom: calc(16px + var(--b)); } #dancebar button { min-height: 68px; min-width: 76px; } }
+/* On its side, the dances stand in two columns on the left, so Yo is in full view. */
+@media (orientation: landscape) { #dancebar { right: auto; top: calc(74px + var(--t)); bottom: calc(8px + var(--b)); overflow: hidden auto; touch-action: pan-y; } #dancebar.on { display: grid; grid-template-columns: 84px 84px; grid-auto-rows: minmax(54px, 74px); align-content: center; } #dancebar button { min-width: 0; min-height: 0; padding: 2px 4px; gap: 0; font-size: 14px; border-radius: 18px; } #dancebar i { font-size: 24px; } }
+@media (orientation: landscape) and (max-height: 430px) { #dancebar { gap: 6px; padding-bottom: 5px; } #dancebar.on { grid-auto-rows: minmax(46px, 54px); } #dancebar button { box-shadow: 0 3px 0 rgba(18, 34, 74, .28); font-size: 13px; } #dancebar i { font-size: 20px; } }
 
 /* Under water */
 #down { bottom: calc(26px + var(--b)); right: calc(20px + var(--r)); width: 78px; height: 78px; font-size: 14px; } body.deep #jump { bottom: calc(116px + var(--b)); } body.deep #move { display: none; }
