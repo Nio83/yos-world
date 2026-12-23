@@ -1,4 +1,5 @@
-// Signal Smash: a mini game inside the world, built like the old classics. One rule: smash every TV. Miss three and the truck drops.
+// Signal Smash: a mini game inside the world, built like the old classics. One rule: smash every TV. Miss three and the battery is empty.
+// Then multiplication questions charge it again: each right answer fills one battery cell, and the run goes on.
 // Bugs join in after a few TVs (tap the button to shoot a Zevo that catches them) and the turbo Zevo after the second giant TV, so there is only ever one new thing to learn.
 'use strict';
 (() => {
@@ -71,6 +72,7 @@
     T.aim = new THREE.Group(); T.aim.add(new THREE.Mesh(new THREE.TorusGeometry(1.5, .22, 8, 28), hm('#ffd23f')), new THREE.Mesh(new THREE.CircleGeometry(.5, 16), hm('#ffd23f'))); T.aim.children[1].rotation.y = Math.PI; T.aim.children.forEach(m => m.renderOrder = 9); root.add(T.aim);
     // A red ring marks the bug that the Zevo button will catch, even when the truck or a TV is in front of it
     T.bring = new THREE.Mesh(new THREE.TorusGeometry(3.3, .34, 8, 32), hm('#ff3b46')); T.bring.renderOrder = 10; root.add(T.bring);
+    T.shield = new THREE.Mesh(new THREE.SphereGeometry(5.4, 20, 14), new THREE.MeshBasicMaterial({ color: '#7ff5ff', transparent: true, opacity: .3, depthWrite: false })); root.add(T.shield);
     // Boost flames
     T.fl = [-.6, .6].map(x => { const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 3.6, 10), new THREE.MeshBasicMaterial({ color: '#7ff5ff', transparent: true, opacity: .9 })); m.rotation.x = -Math.PI / 2; m.position.set(x, .9, -4.4); return m; });
     T.ride = new THREE.Group(); root.add(T.ride);
@@ -89,11 +91,11 @@
 
   // ---------- One jump ----------
   function reset() {
-    R = { st: 'aim', t: 0, x: 0, y: rampY(-RAMP_LEN) + .1, z: -RAMP_LEN - 3, vy: 0, v: 0, tx: 0, ty: MIDY, lives: LIVES, turbo: 0, score: 0, newWalls: [], shake: 0, stop: 0, pitch: 0, roll: 0, spinV: 0, n: 0, last: [0, 15], O: [], fov: 0, airT: 0, moved: 0, slow: 0, slowT: 0, dead: 0, load: 0 }; if (stick.id === null) stick.x = stick.y = 0;
+    R = { st: 'aim', t: 0, x: 0, vx: 0, y: rampY(-RAMP_LEN) + .1, z: -RAMP_LEN - 3, vy: 0, v: 0, tx: 0, ty: MIDY, lives: LIVES, turbo: 0, score: 0, newWalls: [], shake: 0, stop: 0, pitch: 0, roll: 0, spinV: 0, n: 0, last: [0, 15], O: [], fov: 0, airT: 0, moved: 0, slow: 0, slowT: 0, dead: 0, load: 0, safe: 0, ease: 0 }; if (stick.id === null) stick.x = stick.y = 0;
     T.shots.forEach(g => { g.visible = false; g.q = null; }); T.d.forEach(d => d.l = 0); for (const k in T.pool) T.pool[k].forEach(g => { g.visible = false; g.o = null; }); for (let i = 0; i < T.tv.n; i++) T.tv.set(i, 0, 0, 0, 0, 0, 0, 0); T.free = [...Array(T.tv.n).keys()];
-    stickSize(); stickMove(); makeWall(0); gen(); view(true); hud(); for (const k of ['mjend', 'mjhint', 'mjpop', 'mjtip']) el$(k).classList.remove('on'); T.yo.pose = 'wave';
+    stickSize(); stickMove(); makeWall(0); gen(); view(true); hud(); for (const k of ['mjend', 'mjhint', 'mjpop', 'mjtip', 'mjquiz']) el$(k).classList.remove('on'); T.yo.pose = 'wave';
   }
-  const ready = () => { el$('mjaim').classList.add('on'); el$('mjbest').textContent = data().hi ? `Best: ${data().hi}` : 'Miss three and you drop'; };
+  const ready = () => { el$('mjaim').classList.add('on'); el$('mjbest').textContent = data().hi ? `Best: ${data().hi}` : 'Miss three and the battery is empty'; };
   function makeWall(i) { const z = WALLS[i]; R.W = { i, z: z ?? 1e9, hit: false, p: [] }; T.ws.visible = T.giant.visible = z != null; if (z == null) { for (let k = 0; k < 100; k++) T.wall.set(k, 0, 0, 0, 0, 0, 0, 0); T.wall.done(); return; } for (let k = 0; k < 100; k++) { const c = k % 10, r = Math.floor(k / 10); R.W.p.push({ x: (c - 4.5) * 5.5, y: 2 + r * 3.3, z, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, vz: 0 }); } const c = T.wc; c.fillStyle = '#e8313a'; c.fillRect(0, 0, 512, 128); c.fillStyle = '#fff'; c.font = FONT(66, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SMASH ME!', 256, 68); T.giant.visible = true; T.giant.position.set(0, 18, z); T.wt.needsUpdate = true; T.ws.position.set(0, 40, z - .6); wallDraw(0); }
   function wallDraw(dt) { const W = R.W; if (!W.p.length) return; if (!W.hit) { if (!dt) { for (let k = 0; k < 100; k++) T.wall.set(k, 0, 0, 0, 0, 0, 0, 0); T.wall.done(); } return; } let live = false; W.p.forEach((p, k) => { if (W.hit) { p.vy -= 22 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += p.vx * .1 * dt; p.rz += p.vz * .04 * dt; } if (p.y > -6) live = true; T.wall.set(k, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.y > -6 ? 1 : 0); }); T.wall.done(); if (W.hit && (!live || W.z < R.z - 90)) makeWall(W.i + 1); }
 
@@ -115,9 +117,9 @@
 
   const SCALE = [0, 2, 4, 7, 9]; const note = n => 261.6 * Math.pow(2, (SCALE[n % 5] + 12 * Math.min(2, Math.floor(n / 5))) / 12);
   const calm = () => G.save.set.calm;
-  function smash(o) { drop(o); R.score++; if (!R.auto) data().stickTVs = (data().stickTVs || 0) + 1; burst(o.x, o.y, o.z, 16); R.shake = Math.min(.5, R.shake + .25); if (!R.auto) R.stop = .035; hiss(.12, .16, 2600); tone(note((R.score - 1) % 15), .24, 'triangle', 0, .16); tone(note((R.score - 1) % 15) * 2, .12, 'sine', .03, .06); buzz(8); hud(true); }
+  function smash(o) { drop(o); R.score++; if (!R.auto) data().stickTVs = (data().stickTVs || 0) + 1; burst(o.x, o.y, o.z, 16); R.shake = Math.min(.3, R.shake + .1); hiss(.12, .16, 2600); tone(note((R.score - 1) % 15), .24, 'triangle', 0, .16); tone(note((R.score - 1) % 15) * 2, .12, 'sine', .03, .06); buzz(8); hud(true); }
   function oops() { // missed a TV or hit a bug
-    if (R.turbo > 0 || R.dead) return; R.lives--; R.shake = .6; tone(300, .3, 'triangle', 0, .13, 150); buzz(35); hud(); if (R.lives <= 0) { R.dead = .01; R.vy = 7; T.yo.pose = 'air'; tone(400, 1, 'triangle', .1, .13, 80); }
+    if (R.turbo > 0 || R.dead || R.safe > 0) return; R.lives--; R.shake = .6; tone(300, .3, 'triangle', 0, .13, 150); buzz(35); hud(); if (R.lives <= 0) { R.dead = .01; R.vy = 7; T.yo.pose = 'air'; tone(400, 1, 'triangle', .1, .13, 80); }
   }
   function grab(o) {
     drop(o); if (o.k === 'x') { burst(o.x, o.y, o.z, 14, 1, ['#7a2f9c', '#ffffff']); G.sfx('zap'); if (R.turbo > 0) { R.score++; hud(true); } else oops(); return; }
@@ -146,15 +148,19 @@
     if (R.st !== 'aim' || R.t < .15) return; R.st = 'run'; R.t = 0; R.v = 22; el$('mjaim').classList.remove('on'); hiss(1.5, .12, 500, 0, 'lowpass'); T.yo.pose = 'glide'; hud(); if (!data().stick) el$('mjhint').classList.add('on');
   }
 
-  function sim(dt) {
+  // A spring with no bounce: the truck eases into a move and eases out of it, so small finger jumps never show. It runs in real time, even in slow motion.
+  function steer(dt) {
+    const w = R.airT < .5 ? 8 : 28, e = Math.exp(-w * dt); for (const [p, v, t] of [['x', 'vx', R.tx], ['y', 'vy', R.ty]]) { const d = R[p] - t, q = (R[v] + w * d) * dt; R[v] = (R[v] - w * q) * e; R[p] = t + (d + q) * e; }
+  }
+  function sim(dt, real = dt) {
     R.t += dt; if (R.st === 'aim') return;
     if (R.st === 'run') { R.v = Math.min(48, R.v + 46 * dt); R.z += R.v * dt; R.y = rampY(R.z); R.pitch = Math.atan2(rampY(R.z + 1) - rampY(R.z - 1), 2); if (R.z >= 0) { R.st = 'fly'; R.t = 0; R.v = 34; R.vy = 6; R.shake = .5; tone(160, .6, 'sine', 0, .22, 760); hiss(.6, .16, 1100); buzz(20); } return; }
-    if (R.st === 'end') { R.v = damp(R.v, 0, 3, dt); R.z += R.v * dt; return; }
-    R.airT += dt; const turbo = R.turbo > 0; if (turbo) R.turbo -= dt; R.push = !R.dead;
-    if (R.dead) { R.dead += dt; R.vy -= 32 * dt; R.y += R.vy * dt; R.v = damp(R.v, 10, 1, dt); R.z += R.v * dt; if (R.y <= .1) { R.y = .1; if (R.vy < -6) { R.vy *= -.35; R.shake = .7; burst(R.x, .4, R.z, 18, .8); hiss(.2, .2, 260, 0, 'lowpass'); } else { R.vy = 0; finish(); } } return; }
-    // The truck follows the ball closely, and stays put when the ball does.
-    const k = 1 - Math.exp(-(R.airT < .5 ? 5 : 24) * dt), y0 = R.y; R.x += (R.tx - R.x) * k; R.y += (R.ty - R.y) * k; R.vy = damp(R.vy, (R.y - y0) / dt, 14, dt);
-    R.v = damp(R.v, Math.min(84, 29 + R.z * .0105) + (turbo ? 16 : 0), 2, dt); R.z += R.v * dt;
+    if (R.st === 'end' || R.st === 'quiz') { R.v = damp(R.v, 0, 3, dt); R.z += R.v * dt; return; }
+    R.airT += dt; const turbo = R.turbo > 0; if (turbo) R.turbo -= dt; R.push = !R.dead; R.safe = Math.max(0, R.safe - dt); R.ease = Math.max(0, R.ease - dt / 14);
+    if (R.dead) { R.dead += dt; R.vy -= 32 * dt; R.y += R.vy * dt; R.v = damp(R.v, 10, 1, dt); R.z += R.v * dt; if (R.y <= .1) { R.y = .1; if (!R.auto) { R.shake = .7; burst(R.x, .4, R.z, 18, .8); hiss(.2, .2, 260, 0, 'lowpass'); quiz(); return; } if (R.vy < -6) { R.vy *= -.35; R.shake = .7; burst(R.x, .4, R.z, 18, .8); hiss(.2, .2, 260, 0, 'lowpass'); } else { R.vy = 0; finish(); } } return; }
+    // The truck follows the ball closely and smoothly, and stays put when the ball does.
+    steer(real);
+    R.v = damp(R.v, lerp(Math.min(84, 29 + R.z * .0105), 29, R.ease * .6) + (turbo ? 16 : 0), 2, dt); R.z += R.v * dt;
     shotsMove(dt);
     for (const o of R.O) {
       if (o.dead) continue; const dz = o.z - R.z, tv = o.k === 'tv', bug = o.k === 'x'; if (tv && !o.passed && dz < -3) { o.passed = true; oops(); } if (dz < -14) { drop(o); continue; } if (R.dead) break;
@@ -175,8 +181,9 @@
     const zc = ZONES[zoneOf(R.z)], k = snap ? 1 : 1 - Math.exp(-2.5 * dt), u = sky.material.uniforms; u.a.value.lerp(C.set(zc[0]), k); u.b.value.lerp(C.set(zc[1]), k); S.fog.color.copy(u.b.value); ground.material.color.lerp(C.set(zc[2]), k); T.hill.material.color.copy(ground.material.color).lerp(u.b.value, .25);
     ground.position.z = R.z; gtex.offset.y = -(R.z / 5) % 1; sky.position.z = R.z;
     T.hz.forEach((h, i) => { while (h.z < R.z - 60) h.z += 60 * 17; while (h.z > R.z + 960) h.z -= 60 * 17; T.hill.setMatrixAt(i, M.compose(P3.set(h.s * h.x, 0, h.z), Q.identity(), SC.set(h.w, h.h, h.w))); }); T.cz.forEach((h, i) => { while (h.z < R.z - 40) h.z += 26 * 40; while (h.z > R.z + 1000) h.z -= 26 * 40; T.cl.setMatrixAt(i, M.makeTranslation(h.x, h.y, h.z)); }); T.hill.instanceMatrix.needsUpdate = T.cl.instanceMatrix.needsUpdate = true;
-    const g = T.ride, fly = R.st === 'fly'; if (fly) R.pitch = damp(R.pitch, clamp(R.vy * .035, -.5, .5), 8, dt); if (R.st === 'end') R.pitch = damp(R.pitch, 0, 8, dt); if (!R.dead || !fly) R.roll = damp(R.roll, clamp((R.tx - R.x) * .12, -.6, .6), 10, dt); if (R.dead && fly) R.roll += dt * 5; if (R.spinV > 0) { const s = Math.min(R.spinV, dt * 13); R.spinV -= s; flip += s; } else flip = 0;
+    const g = T.ride, fly = R.st === 'fly'; if (fly) R.pitch = damp(R.pitch, clamp(R.vy * .035, -.5, .5), 8, dt); if (R.st === 'end' || R.st === 'quiz') R.pitch = damp(R.pitch, 0, 8, dt); if (!R.dead || !fly) R.roll = damp(R.roll, fly && !R.dead ? clamp(R.vx * .006, -.5, .5) : 0, 8, dt); if (R.dead && fly) R.roll += dt * 5; if (R.spinV > 0) { const s = Math.min(R.spinV, dt * 13); R.spinV -= s; flip += s; } else flip = 0;
     g.position.set(R.x, R.y, R.z); g.rotation.set(-R.pitch, 0, R.roll + flip, 'YXZ'); g.wheels?.forEach(w => w.rotation.x += R.v * dt * 1.5); T.fl.forEach((f, i) => { f.visible = !!R.push && fly; f.scale.set(1, .7 + Math.random() * .7 + (R.turbo > 0 ? .8 : 0), 1); f.material.color.set(R.turbo > 0 ? ['#ff6fae', '#ffd23f', '#7ff5ff'][Math.floor(t * 14 + i) % 3] : '#7ff5ff'); });
+    T.shield.visible = fly && R.safe > 0; if (T.shield.visible) { T.shield.position.set(R.x, R.y + 1.4, R.z); T.shield.material.opacity = .3 * Math.min(1, R.safe); }
     G.animPerson(T.yo, dt); T.sh.visible = R.z > 1; T.sh.position.set(R.x, .06, R.z); const sk = 1 + R.y * .03; T.sh.scale.set(sk, sk * 1.5, 1); T.sh.material.opacity = .42 / sk;
     T.ws.visible = T.giant.visible && R.W.z - R.z < 330;
     let nx = null; if (fly && !R.dead) for (const o of R.O) if (!o.dead && o.k === 'tv' && o.z > R.z + 5 && o.z < R.z + 90 && (!nx || o.z < nx.z)) nx = o;
@@ -191,7 +198,7 @@
     const real = dt; if (R.stop > 0) { R.stop -= dt; dt *= .12; } const lesson = R.st === 'fly' && R.airT > .45 && !data().stick; if (lesson) { R.slow += real; dt *= .16; if (R.moved > 70 || R.slow > 9) { data().stick = true; pop(R.moved > 70 ? 'THAT IS IT!' : 'GO!'); } }
     // The first time he meets a bug or a Zevo, the game slows down for a moment and says what to do.
     if (R.st === 'fly' && !lesson) { const N = data().met, o = R.slowT <= 0 && R.O.find(o => !o.dead && TIPS[o.k] && !N[TIPS[o.k][2]] && o.z - R.z < 46); if (o) { N[TIPS[o.k][2]] = 1; R.slowT = o.k === 'x' ? 5 : 2; const p = el$('mjtip'); p.textContent = TIPS[o.k][0]; p.style.background = TIPS[o.k][1]; G.speak(TIPS[o.k][0]); } if (R.slowT > 0) { R.slowT -= real; dt *= R.O.some(o => o.k === 'x' && !o.dead && !o.aimed && o.z > R.z && o.z < R.z + 55) ? .12 : .25; } } el$('mjtip').classList.toggle('on', R.st === 'fly' && R.slowT > 0);
-    stickMove(real); if (!paused) sim(dt); view(false, dt); tvt += real; if (tvt > .066) { tvt = 0; const ch = G.chan(0); ch.draw(ch.cx, performance.now() / 1000); ch.tex.needsUpdate = true; }
+    stickMove(real); if (!paused) sim(dt, real); view(false, dt); tvt += real; if (tvt > .066) { tvt = 0; const ch = G.chan(0); ch.draw(ch.cx, performance.now() / 1000); ch.tex.needsUpdate = true; }
     if (R.st === 'fly' && (R.airT > 6 || R.moved > 160)) el$('mjhint').classList.remove('on');
     music(real); G.R.render(S, cam);
   }
@@ -203,17 +210,48 @@
   function hud(hit) { const d = el$('mjd'); d.textContent = R.score; if (hit) { d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); } [...el$('mjcells').children].forEach((c, i) => c.classList.toggle('off', i >= R.lives)); el$('mjcells').classList.toggle('low', R.lives === 1); }
   let paused = false;
   function finish() {
-    if (R.st === 'end') return; R.st = 'end'; R.roll %= TAU; R.t = 0; el$('mjhint').classList.remove('on'); if (R.auto) return; const D = data(), old = D.hi, rec = R.score > old; D.runs++; D.hi = Math.max(old, R.score); const rides = [], home = [];
+    if (R.st === 'end') return; R.st = 'end'; el$('mjquiz').classList.remove('on'); R.roll %= TAU; R.t = 0; el$('mjhint').classList.remove('on'); if (R.auto) return; const D = data(), old = D.hi, rec = R.score > old; D.runs++; D.hi = Math.max(old, R.score); const rides = [], home = [];
     for (const i of R.newWalls) { D.ride = i + 1; rides.push(RIDES[i + 1].n); const p = PRIZES[i]; if (GIFTS[p]) { G.giveGift(p); home.push(GIFTS[p].name); } } if (rides.length) setRide(); G.persist(); T.yo.pose = 'cheer'; if (rec || rides.length) { burst(R.x, R.y + 4, R.z, 50, 1); G.sfx('win'); }
     const next = GIANTS[D.walls], left = next == null ? 0 : next - R.n + 3; R.end = { rec, line: rides.length ? `You won the ${rides.join(' and the ')}!${home.length ? ` For your world: ${home.join(' and ')}.` : ''}` : left > 0 && left <= 4 ? 'So close to a new ride!' : '' };
     const run = R; setTimeout(() => { if (R === run && G.arcade) endCard(); }, rides.length ? 900 : 450);
   }
+
+  // ---------- Recharging: multiplication ----------
+  // The level moves by itself: three right in a row (first try) goes up, two misses in a row goes down. Missed ones come back later.
+  const TABLES = [[[2, 10], 5], [[2, 5, 10], 10], [[3, 4], 10], [[6, 9], 10], [[7, 8], 10], [[6, 7, 8, 9, 11, 12], 12]]; // which tables, and up to what number
+  const mul = () => { const D = data(); return D.mul || (D.mul = { lv: 0, run: 0, miss: [] }); };
+  function ask(used) {
+    const m = mul(), old = m.miss.find(q => !used.has(q)); let a, b, key, n = 0;
+    if (old && Math.random() < .5) [a, b] = old.split('x').map(Number); else do { const [t, top] = TABLES[Math.random() < .25 ? Math.floor(Math.random() * (m.lv + 1)) : m.lv]; a = pick(t); b = 2 + Math.floor(Math.random() * (top - 1)); } while (used.has(Math.min(a, b) + 'x' + Math.max(a, b)) && n++ < 40);
+    key = Math.min(a, b) + 'x' + Math.max(a, b); used.add(key); if (Math.random() < .5) [a, b] = [b, a];
+    const ok = a * b, near = shuffle([a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, ok + 1, ok + 2, ok + 10].filter((v, i, L) => v > 0 && v !== ok && L.indexOf(v) === i)).slice(0, 3); return { a, b, ok, key, picks: [ok, ...near].sort((x, y) => x - y) };
+  }
+  function graded(q, first) { const m = mul(); m.miss = m.miss.filter(k => k !== q.key); if (first) { m.run = Math.max(0, m.run) + 1; if (m.run >= 3) { m.run = 0; m.lv = Math.min(TABLES.length - 1, m.lv + 1); } } else { m.miss = [...m.miss, q.key].slice(-8); m.run = Math.min(0, m.run) - 1; if (m.run <= -2) { m.run = 0; m.lv = Math.max(0, m.lv - 1); } } G.persist(); }
+  function quiz() {
+    R.st = 'quiz'; R.t = 0; R.vy = 0; R.roll %= TAU; stick.id = null; stick.x = stick.y = 0; el$('mjstick').classList.remove('held'); for (const k of ['mjhint', 'mjtip', 'mjpop']) el$(k).classList.remove('on');
+    const run = R, box = el$('mjquiz'), used = new Set(), live = () => R === run && R.st === 'quiz' && G.arcade, later = (f, s) => setTimeout(() => { if (live()) f(); }, s * 1000); let n = 0, got = 0; const cells = ['', '', ''];
+    const next = () => {
+      if (n === LIVES) return got ? recharge(got) : finish(); const q = ask(used); let tries = 0, open = false;
+      box.innerHTML = `<div class="mjqc">${cells.map((c, i) => `<i class="${c || (i === n ? 'now' : '')}"></i>`).join('')}</div><p>Recharge!</p><b class="mjq">${q.a} × ${q.b} = <span>?</span></b><div class="mjrows"></div><div class="mjpicks">${q.picks.map(v => `<button>${v}</button>`).join('')}</div><button class="mjstop">Stop here</button>`; box.classList.add('on');
+      const B = [...box.querySelectorAll('.mjpicks button')], cell = box.querySelectorAll('.mjqc i')[n], ans = box.querySelector('.mjq span'); G.speak(`What is ${q.a} times ${q.b}?`); later(() => { open = true; }, .45); // the short wait keeps a busy thumb from answering by accident
+      const close = ok => { open = false; ans.textContent = q.ok; B.forEach((b, i) => { b.className = q.picks[i] === q.ok ? 'yes' : 'no'; }); cells[n] = ok ? 'full' : 'miss'; cell.className = cells[n]; n++; };
+      B.forEach((b, i) => tapOn(b, () => {
+        if (!open || !live() || b.className) return; tries++;
+        if (q.picks[i] === q.ok) { graded(q, tries === 1); got++; close(true); tone(note(n + 1), .3, 'triangle', 0, .16); tone(note(n + 3), .4, 'triangle', .1, .16); buzz(15); later(next, .9); }
+        else if (tries === 1) { b.className = 'no'; tone(240, .2, 'triangle', 0, .1, 190); const r = box.querySelector('.mjrows'); r.innerHTML = `<div style="--n:${q.b};--h:${q.a > 7 ? 2.7 : 1.6}">${'<u></u>'.repeat(q.a * q.b)}</div><small>${q.a} rows of ${q.b}. Count and try again.</small>`; r.classList.add('on'); G.speak(`Try again. ${q.a} rows of ${q.b}.`); }
+        else { graded(q, false); close(false); tone(240, .2, 'triangle', 0, .1, 190); G.speak(`${q.a} times ${q.b} is ${q.ok}.`); later(next, 2.6); }
+      }));
+      tapOn(box.querySelector('.mjstop'), () => { if (!live()) return; G.sfx('click'); G.hush(); finish(); });
+    };
+    next();
+  }
+  function recharge(n) { el$('mjquiz').classList.remove('on'); R.st = 'fly'; R.dead = 0; R.lives = n; R.airT = 0; R.vx = R.vy = 0; R.v = 30; R.safe = 3; R.ease = 1; R.turbo = 0; stickMove(); T.yo.pose = 'glide'; hud(); pop('RECHARGED!'); tone(160, .6, 'sine', 0, .22, 760); hiss(.6, .16, 1100); buzz(25); }
   function endCard() {
     const D = data(), e = R.end, box = el$('mjend'); box.innerHTML = `<b class="mjnum">${R.score}</b>${e.rec ? '<em>New best!</em>' : `<small>Best: ${D.hi}</small>`}${e.line ? `<p>${e.line}</p>` : ''}<button id="mjagain">Play again</button>${D.walls ? `<button id="mjride">${svg('wheel')}<span>Ride: ${RIDES[D.ride].n}</span></button>` : ''}`; box.classList.add('on');
     tapOn(el$('mjagain'), () => { G.sfx('click'); reset(); R.t = 1; launch(); }); if (D.walls) tapOn(el$('mjride'), () => { D.ride = (D.ride + 1) % (Math.min(D.walls, RIDES.length - 1) + 1); G.persist(); G.sfx('pop'); setRide(); T.yo.pose = 'cheer'; el$('mjride').querySelector('span').textContent = 'Ride: ' + RIDES[D.ride].n; });
   }
   function makeUI() {
-    ui$ = document.createElement('div'); ui$.id = 'mj'; ui$.innerHTML = `<div id="mjpad"></div><button id="mjx" aria-label="Back to the island">${svg('x')}</button><div id="mjhead"><b id="mjd">0</b><div id="mjcells"><i></i><i></i><i></i></div></div><div id="mjpop"></div><div id="mjstick"><div id="mjhint"><b>Hold the ball and slide it</b></div><div class="mjline"></div><div id="mjmark">${svg('tv')}</div><div id="mjball"></div></div><button id="mjzap" aria-label="Shoot a Zevo">${svg('zap')}</button><div id="mjtip"></div><div id="mjaim"><h2>SIGNAL SMASH</h2><p>Smash every TV</p><button id="mjgo">Play</button><small id="mjbest"></small></div><div id="mjend"></div>`; document.body.append(ui$);
+    ui$ = document.createElement('div'); ui$.id = 'mj'; ui$.innerHTML = `<div id="mjpad"></div><button id="mjx" aria-label="Back to the island">${svg('x')}</button><div id="mjhead"><b id="mjd">0</b><div id="mjcells"><i></i><i></i><i></i></div></div><div id="mjpop"></div><div id="mjstick"><div id="mjhint"><b>Hold the ball and slide it</b></div><div class="mjline"></div><div id="mjmark">${svg('tv')}</div><div id="mjball"></div></div><button id="mjzap" aria-label="Shoot a Zevo">${svg('zap')}</button><div id="mjtip"></div><div id="mjaim"><h2>SIGNAL SMASH</h2><p>Smash every TV</p><button id="mjgo">Play</button><small id="mjbest"></small></div><div id="mjquiz"></div><div id="mjend"></div>`; document.body.append(ui$);
     // Only the stick steers. Touching the rest of the screen does nothing.
     const pad = el$('mjstick'), at = e => { const b = pad.getBoundingClientRect(); stick.fx = e.clientX - b.left - b.width / 2; stick.fy = e.clientY - b.top - b.height / 2; };
     pad.addEventListener('pointerdown', e => { e.preventDefault(); if (stick.id !== null) return; G.audioOn(); at(e); stick.id = e.pointerId; stick.ox = stick.fx - stick.x; stick.oy = stick.fy - stick.y; stick.far = Math.hypot(stick.ox, stick.oy) > 58; pad.classList.add('held'); try { pad.setPointerCapture(e.pointerId); } catch (x) { } }); // grabbing the ball never makes it jump; touching elsewhere on the pad slides it over
@@ -224,7 +262,7 @@
 
   // ---------- Going in and out ----------
   const enter = async () => { G.lock = true; G.ui.refresh(); G.ui.hush(); G.sfx('up'); await G.ui.fade(true); G.hush(); if (!S) { build(); makeUI(); } amb?.gain.setTargetAtTime(0, ac.currentTime, .2); setRide(); ui$.classList.add('on'); reset(); ready(); G.arcade = frame; await G.ui.fade(false); if (!data().runs) G.speak('Hold the yellow ball and slide it to fly. Smash every TV!'); };
-  const leave = async () => { G.sfx('click'); if (R.st === 'fly' && R.z > 0) finish(); G.persist(); await G.ui.fade(true); G.arcade = null; ui$.classList.remove('on'); el$('mjend').classList.remove('on'); G.lock = false; G.resize(); G.snapCam = true; G.ui.refresh(); await G.ui.fade(false); };
+  const leave = async () => { G.sfx('click'); G.hush(); if ((R.st === 'fly' && R.z > 0) || R.st === 'quiz') finish(); G.persist(); await G.ui.fade(true); G.arcade = null; ui$.classList.remove('on'); el$('mjend').classList.remove('on'); G.lock = false; G.resize(); G.snapCam = true; G.ui.refresh(); await G.ui.fade(false); };
   G.smashPlay = enter;
 
   // ---------- The ramp in the world that Yo walks up to ----------
@@ -241,5 +279,6 @@
   // For tuning: plays by itself, without drawing. skill 0 to 1.
   // It aims like a person: it needs a moment to see each new thing, its finger has a top speed, and it is a little off.
   G.smashBot = (skill, runs = 1) => { const out = [], dt = 1 / 60; for (let r = 0; r < runs; r++) { reset(); R.auto = true; R.t = 1; launch(); let n = 0, cur = null, seen = 0; while (R.st !== 'end' && n++ < 60 * 200) { const L = R.O.filter(o => !o.dead && !o.passed && o.z > R.z + 1), o = L.find(o => o.k !== 'x'), b = L.find(o => o.k === 'x' && o.z < R.z + 30); if (o !== cur) { cur = o; seen = 0; } seen += dt; for (const q of [o, b]) if (q && q.e == null) { q.e = (Math.random() - .5) * (1 - skill) * 14; q.f = (Math.random() - .5) * (1 - skill) * 12; q.see = Math.random() < .4 + skill * .6; } if (o && seen > .5 - skill * .3) { let x = o.x + o.e; if (b && b.see && Math.abs(b.x - R.x) < 6 && Math.abs(b.y - R.y - 1) < 5) x = b.x + (o.x < b.x ? -7 : 7); if (b && b.see && b.z < R.z + 24) shoot(); const m = (18 + skill * 34) * dt; R.tx += clamp(x - R.tx, -m, m); R.ty += clamp(o.y - 1 + o.f - R.ty, -m, m); } sim(dt); if (R.W.hit) wallDraw(dt); } out.push(R.score + '/' + Math.round(R.airT) + 's'); } return out; };
+  G.smashAsk = (lv, n) => { const m = mul(), o = m.lv; m.lv = lv; const L = Array.from({ length: n }, () => ask(new Set())); m.lv = o; return L; };
   G.smashState = () => R; G.smashNew = reset;
 })();
