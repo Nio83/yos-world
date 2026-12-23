@@ -24,10 +24,10 @@ ui.tapDialog = () => { if (dlgNext && !el('dialog').matches(':hover')) dlgNext()
 
 // ---------- Exploring ----------
 let near = null;
-G.act = () => { if (dlgNext) { dlgNext(); return; } if (G.quest) return; if (G.placing) { G.placeNow(); return; } if (G.fish) { G.fishAct(); return; } if (G.P.car) { G.exitCar(); return; } if (G.P.sitting) { G.stand(); return; } if (near && G.canMove()) { G.idle = 0; near.act(); } };
+G.act = () => { if (dlgNext) { dlgNext(); return; } if (G.quest) return; if (G.placing) { G.placeNow(); return; } if (G.fish) { G.fishAct(); return; } if (G.P.car) { G.exitCar(); return; } if (G.P.sitting) { if (G.breath) G.stopBreath(); else G.startBreath(); return; } if (near && G.canMove()) { G.idle = 0; near.act(); } };
 ui.refresh = () => {
   const free = G.mode === 'play' && !G.lock && !dlgNext, P = G.P, pl = !!G.placing; document.body.dataset.mode = G.mode; show('hud', G.mode === 'play' && !G.lock); show('jump', free && !pl && !G.fish); show('placebar', free && pl); show('buildbar', free && !!G.build); show('btnbuild', free && !pl && !G.inZone && !P.car && !P.sitting && !G.build && G.save.met);
-  let a = null; if (free && !pl && !G.build) { if (G.fish) a = G.fish.st === 'bite' ? ['Pull!', 'up'] : G.fish.st === 'up' ? null : ['Stop', 'out']; else if (P.car) a = ['Get out', 'out']; else if (P.sitting) a = ['Stand up', 'up']; else if (near) a = [near.label, near.icon]; }
+  let a = null; if (free && !pl && !G.build) { if (G.fish) a = G.fish.st === 'bite' ? ['Pull!', 'up'] : G.fish.st === 'up' ? null : ['Stop', 'out']; else if (P.car) a = ['Get out', 'out']; else if (P.sitting) a = G.breath ? ['Stop', 'out'] : ['Breathe', 'moon']; else if (near) a = [near.label, near.icon]; }
   const b = el('act'), k = a ? a.join() : ''; if (b.dataset.k !== k) { b.dataset.k = k; if (a) b.innerHTML = svg(a[1]) + `<span>${esc(a[0])}</span>`; show('act', !!a); if (a) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
   const mv = free && !pl && !G.build && !P.car && near?.o; show('move', mv); const pt = free && !pl && !G.build && ((P.car && P.car.gift.id === 'cybertruck') || near?.o?.gift.id === 'cybertruck'); show('paint', pt && G.save.wraps); el('jump').innerHTML = P?.car ? '<span>Honk</span>' : svg('up') + `<span>${P?.glide ? 'Drop' : P && !P.ground && G.save.glider ? 'Glide' : 'Jump'}</span>`; const nb = G.save.bag.length; el('bagn').textContent = nb; show('bagn', nb > 0);
 };
@@ -101,7 +101,7 @@ G.initUI = () => {
 
 // ---------- Grown-ups ----------
 ui.gate = () => { const a = 3 + Math.floor(Math.random() * 6), b = 4 + Math.floor(Math.random() * 6), s = ui.sheet(`<h2>Grown-ups only</h2><p>What is ${a} × ${b}?</p><input id="gateq" inputmode="numeric" autocomplete="off" aria-label="Answer"><button class="main" data-a="ok">Open</button>`); btns(s, { ok: () => { if (+el('gateq').value === a * b) ui.grown('progress'); else { el('gateq').value = ''; ui.toast('Not quite'); } } }); };
-const HELPW = ['No help', 'A little help', 'Some help', 'Lots of help'], SK = () => QUESTS.map(q => [q.id, q.title, q.skill]).concat(G.save.custom.questions.length ? [['mine', 'My questions', 'Your own lesson']] : []);
+const HELPW = ['No help', 'A little help', 'Some help', 'Lots of help'], SK = () => QUESTS.map(q => [q.id, q.title, q.skill]).concat([['errand', 'Helping friends', 'Finding and bringing things']]).concat(G.save.custom.questions.length ? [['mine', 'My questions', 'Your own lesson']] : []);
 ui.report = () => { const L = ['Yo Signal progress']; SK().forEach(([id, t, sk]) => { const s = G.save.skills[id]; L.push('', `${sk} (${t}): level ${s?.lv || 1} of 5, ${HELPW[s?.help ?? 2].toLowerCase()}`); (s?.log || []).slice(-10).forEach(r => L.push(`  ${r.d}: ${r.ok} of ${r.n} right on the first try, ${r.solo} of ${r.n} with no help, level ${r.lv}`)); }); return L.join('\n'); };
 ui.copy = async t => { try { await navigator.clipboard.writeText(t); ui.toast('Copied'); } catch (e) { const s = el('copybox'); if (s) { s.hidden = false; s.value = t; s.select(); } ui.toast('Press and hold to copy'); } };
 ui.grown = tab => {

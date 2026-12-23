@@ -45,6 +45,8 @@ const RESCUES = [
   { lv: 5, scene: 'ground', line: 'Everyone will look at me...', say: 'Finn has to sing on a stage. His hands are shaking.', feel: 'worried', help: ['🌬️', 'Take slow breaths with him'], not: [['📣', 'Tell him to hurry'], ['🎤', 'Grab the microphone'], ['😂', 'Laugh at his hands']] },
   { lv: 5, scene: 'ground', line: 'It is fine. I am fine.', say: 'Tilly says she is fine. But there is a tear on her cheek.', feel: 'sad', help: ['💙', 'Ask "Do you want a hug?"'], not: [['👍', 'Say "Okay, bye"'], ['🎮', 'Play a game alone'], ['🤷', 'Say nothing']] },
 ];
+// Things friends lose around the island: [shape, what they call it]. Shapes: ball, hat, box, bear, kite, cup
+const ERRANDS = [['ball', 'ball'], ['hat', 'hat'], ['box', 'gift box'], ['bear', 'teddy bear'], ['kite', 'kite'], ['cup', 'cup']];
 const FEELINGS = { happy: ['😀', 'Happy'], sad: ['😢', 'Sad'], scared: ['😨', 'Scared'], mad: ['😠', 'Mad'], surprised: ['😮', 'Surprised'], sick: ['🤢', 'Sick'], worried: ['😟', 'Worried'], proud: ['😌', 'Proud'], calm: ['🙂', 'Calm'] };
 
 // Things in the shop: [picture, one, many]
