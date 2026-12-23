@@ -153,7 +153,14 @@ G.makeFerrari = () => { // simple shape, replaced by the detailed model when it 
   const l = new Build(); l.box(.34, .07, .1, '#fff7d8', .68, .64, 2.0).box(.34, .07, .1, '#fff7d8', -.68, .64, 2.0).cyl(.1, .1, .06, 14, '#ff2a35', .68, .72, -2.13, { rx: Math.PI / 2 }).cyl(.1, .1, .06, 14, '#ff2a35', -.68, .72, -2.13, { rx: Math.PI / 2 }); body.add(l.mesh(G.mats.glow, false));
   body.wheels = [[.9, 1.35], [-.9, 1.35], [.9, -1.3], [-.9, -1.3]].map(p => { const w = wheel(.36, .28, '#c9ced8'); w.position.set(p[0], .36, p[1]); body.add(w); return w; });
   g.add(body); g.wheels = body.wheels; g.userData.car = { speed: 30, seat: [0, .3, -.1], len: 2.35, wid: 1.05, sound: 'v8', name: 'Ferrari', low: true };
-  if (G.ferrariModel) G.useFerrari(g, body); else (G.ferrariWait || (G.ferrariWait = [])).push([g, body]); return g;
+  if (window.FERRARI) G.useFerrari(g, body); return g;
+};
+// Swap the simple shape for the detailed model in js/ferrari.js.
+let ferParts; const ferPart = k => { const [p, n, i] = FERRARI[k].map(t => Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer), P = Float32Array.from(new Int16Array(p), v => v / 1e4), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(n), 3, true)); geo.setIndex(new THREE.BufferAttribute(new Uint16Array(i), 1)); return geo; };
+G.useFerrari = (g, body) => {
+  if (!ferParts) { const M = (color, shininess, spec, o = {}) => patchMat(new THREE.MeshPhongMaterial({ color, shininess, specular: spec, side: THREE.DoubleSide, ...o }), {}), look = { paint: M(0xee0f1a, 110, 0xffc9c0), glass: M(0x10161f, 140, 0xc8dcff), dark: M(0x1b1d23, 30, 0x333333), seat: M(0x8a2a22, 20, 0x331111), chrome: M(0xc4cad4, 90, 0xffffff), red: M(0xff2a2a, 60, 0xffffff, { emissive: 0x9c0808 }), white: M(0xffffff, 60, 0xffffff, { emissive: 0x999999 }), tire: M(0x17181c, 8, 0x111111), rim: M(0xc9ced8, 90, 0xffffff), disc: M(0x7d838e, 40, 0x888888) }; ferParts = Object.keys(FERRARI).map(k => ({ k, geo: ferPart(k), mat: look[k] })); }
+  g.remove(body); const car = new THREE.Group(), mesh = (q, to) => { const m = new THREE.Mesh(q.geo, q.mat); m.castShadow = q.k === 'paint' || q.k === 'tire'; m.receiveShadow = q.k === 'paint'; to.add(m); }, W = ['tire', 'rim', 'disc'];
+  ferParts.filter(q => !W.includes(q.k)).forEach(q => mesh(q, car)); g.wheels = [[.82, 1.16], [-.82, 1.16], [.82, -1.5], [-.82, -1.5]].map(([x, z]) => { const w = new THREE.Group(), flip = new THREE.Group(); if (x < 0) flip.rotation.y = Math.PI; ferParts.filter(q => W.includes(q.k)).forEach(q => mesh(q, flip)); w.add(flip); w.position.set(x, .36, z); car.add(w); return w; }); g.add(car);
 };
 
 // ---------- Yo's house ----------

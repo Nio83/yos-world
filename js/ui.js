@@ -3,12 +3,15 @@
 const ICON = {
   door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14 12h.01"/>', tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>', sit: '<path d="M6 4v9h9l3 7M6 13l-1 7M15 13V9"/>', moon: '<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10Z"/>', shirt: '<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0Z"/>', wheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 14.5V21M9.6 11 3.4 9.500M14.400 11l6.200-1.500"/>', bolt: '<path d="M13 2 5 14h6l-1 8 8-12h-6Z"/>', up: '<path d="M12 20V5M5 12l7-7 7 7"/>', gift: '<rect x="4" y="11" width="16" height="9" rx="1"/><path d="M3 8h18v3H3ZM12 8v12M12 8C9 8 7 6.500 7.500 4.800 8 3 11 3.500 12 8c1-4.500 4-5 4.500-3.200C17 6.500 15 8 12 8Z"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', talk: '<path d="M4 5h16v11H11l-5 4v-4H4Z"/>', play: '<path d="M7 4v16l13-8Z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', turn: '<path d="M20 11a8 8 0 1 0-2.300 6.300M20 4v7h-7"/>', check: '<path d="M4 13l5 5L20 7"/>', hand: '<path d="M7 11V6a1.500 1.500 0 0 1 3 0v4-6a1.500 1.500 0 0 1 3 0v6-5a1.500 1.500 0 0 1 3 0v6-3a1.500 1.500 0 0 1 3 0v6a7 7 0 0 1-7 7c-4 0-5-2-8-7a1.500 1.500 0 0 1 3-1.500Z"/>', ear: '<path d="M4 9v6h4l5 4V5L8 9ZM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/>', map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2ZM9 4v14M15 6v14"/>', out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/>', paint: '<path d="M4 4h13v6H4ZM17 7h3v5h-9v3M9 15h4v6H9Z"/>', camera: '<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.500" r="3.500"/><path d="M9 7l1.500-3h3L15 7"/>',
 };
+Object.assign(ICON, { heart: '<path d="M12 20S3 14.500 3 8.500A4.500 4.500 0 0 1 12 6a4.500 4.500 0 0 1 9 2.500C21 14.500 12 20 12 20Z"/>', fish: '<path d="M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2ZM8 11h.01"/>' });
 const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>`;
 const ui = G.ui = {}; const show = (id, on) => el(id).classList.toggle('on', !!on);
 const tapOn = (e, fn) => e.addEventListener('click', ev => { ev.stopPropagation(); G.audioOn(); fn(ev); });
 
 ui.fade = on => { show('fade', on); return new Promise(r => setTimeout(r, on ? 330 : 120)); };
 let toastTm; ui.toast = (t, sec = 2.4) => { el('toast').textContent = t; show('toast', true); clearTimeout(toastTm); toastTm = setTimeout(() => show('toast', false), sec * 1000); };
+
+ui.hush = () => show('toast', false);
 
 // ---------- Talking ----------
 let dlgNext = null, dlgText = '';
@@ -21,10 +24,10 @@ ui.tapDialog = () => { if (dlgNext && !el('dialog').matches(':hover')) dlgNext()
 
 // ---------- Exploring ----------
 let near = null;
-G.act = () => { if (dlgNext) { dlgNext(); return; } if (G.quest) return; if (G.placing) { G.placeNow(); return; } if (G.P.car) { G.exitCar(); return; } if (G.P.sitting) { G.stand(); return; } if (near && G.canMove()) { G.idle = 0; near.act(); } };
+G.act = () => { if (dlgNext) { dlgNext(); return; } if (G.quest) return; if (G.placing) { G.placeNow(); return; } if (G.fish) { G.fishAct(); return; } if (G.P.car) { G.exitCar(); return; } if (G.P.sitting) { G.stand(); return; } if (near && G.canMove()) { G.idle = 0; near.act(); } };
 ui.refresh = () => {
-  const free = G.mode === 'play' && !G.lock && !dlgNext, P = G.P, pl = !!G.placing; document.body.dataset.mode = G.mode; show('hud', G.mode === 'play' && !G.lock); show('jump', free && !pl); show('placebar', free && pl);
-  let a = null; if (free && !pl) { if (P.car) a = ['Get out', 'out']; else if (P.sitting) a = ['Stand up', 'up']; else if (near) a = [near.label, near.icon]; }
+  const free = G.mode === 'play' && !G.lock && !dlgNext, P = G.P, pl = !!G.placing; document.body.dataset.mode = G.mode; show('hud', G.mode === 'play' && !G.lock); show('jump', free && !pl && !G.fish); show('placebar', free && pl);
+  let a = null; if (free && !pl) { if (G.fish) a = G.fish.st === 'bite' ? ['Pull!', 'up'] : G.fish.st === 'up' ? null : ['Stop', 'out']; else if (P.car) a = ['Get out', 'out']; else if (P.sitting) a = ['Stand up', 'up']; else if (near) a = [near.label, near.icon]; }
   const b = el('act'), k = a ? a.join() : ''; if (b.dataset.k !== k) { b.dataset.k = k; if (a) b.innerHTML = svg(a[1]) + `<span>${esc(a[0])}</span>`; show('act', !!a); if (a) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
   const mv = free && !pl && !P.car && near?.o; show('move', mv); const pt = free && !pl && ((P.car && P.car.gift.id === 'cybertruck') || near?.o?.gift.id === 'cybertruck'); show('paint', pt && G.save.wraps); el('jump').innerHTML = P?.car ? '<span>Honk</span>' : svg('up') + `<span>${P && !P.ground && G.save.glider ? 'Glide' : 'Jump'}</span>`; const nb = G.save.bag.length; el('bagn').textContent = nb; show('bagn', nb > 0);
 };
@@ -33,7 +36,7 @@ let goalText = ''; ui.goal = (t, icon = '⭐') => { goalText = t || ''; el('goal
 ui.goalDist = m => { el('goald').textContent = m == null ? '' : m > 6 ? Math.round(m) + ' m' : ''; };
 
 // ---------- During a quest ----------
-ui.questOn = (def, n) => { show('toast', false); const g = GIFTS[def.prize]; el('qgift').innerHTML = g ? `<i>${g.pic}</i>` : '<i>🎁</i>'; el('qbars').innerHTML = Array.from({ length: n }, (_, i) => `<b style="height:${Math.round(38 + 62 * (i + 1) / n)}%"></b>`).join(''); show('qtop', true); show('qask', false); ui.refresh(); };
+ui.questOn = (def, n) => { show('toast', false); const g = GIFTS[def.prize]; el('qgift').innerHTML = g ? G.giftPic(def.prize) : '<i>🎁</i>'; el('qbars').innerHTML = Array.from({ length: n }, (_, i) => `<b style="height:${Math.round(38 + 62 * (i + 1) / n)}%"></b>`).join(''); show('qtop', true); show('qask', false); ui.refresh(); };
 ui.questOff = () => { show('qtop', false); show('qask', false); ui.bubble(null); ui.want(null); ui.slots(0); };
 ui.bar = i => { const b = el('qbars').children[i]; if (b) { b.classList.add('lit'); G.sfx('bar', i); } return wait(.35); };
 ui.ask = (t, who) => { el('qaskt').textContent = t; el('qwho').textContent = who || ''; show('qwho', !!who); show('qask', true); const q = el('qask'); q.classList.remove('pop'); void q.offsetWidth; q.classList.add('pop'); };
@@ -71,7 +74,7 @@ ui.map = () => {
   btns(s, { go: async i => { const q = spots[i]; ui.close(); G.lock = true; await ui.fade(true); if (G.P.car) G.exitCar(); if (G.inZone) G.leaveZone(true); G.teleport(q[1], q[2], q[0] === 'Home' ? Math.PI : Math.PI); G.lock = false; ui.refresh(); await ui.fade(false); G.sfx('glide'); ui.toast(q[0]); } });
 };
 ui.bag = () => {
-  const B = G.save.bag, s = ui.sheet(`<h2>My gifts</h2>${B.length ? '<p>Tap one to put it in your world.</p>' : `<p>${G.save.world.length ? 'All your gifts are out in your world. Finish a quest to get more.' : 'No gifts yet. Finish a quest to get one!'}</p>`}<div class="gifts">${B.map((g, i) => `<button data-a="put" data-v="${i}"><i>${GIFTS[g.id].pic}</i>${GIFTS[g.id].name}</button>`).join('')}</div>`);
+  const B = G.save.bag, s = ui.sheet(`<h2>My gifts</h2>${B.length ? '<p>Tap one to put it in your world.</p>' : `<p>${G.save.world.length ? 'All your gifts are out in your world. Finish a quest to get more.' : 'No gifts yet. Finish a quest to get one!'}</p>`}<div class="gifts">${B.map((g, i) => `<button data-a="put" data-v="${i}">${G.giftPic(g.id)}${GIFTS[g.id].name}</button>`).join('')}</div>`);
   btns(s, { put: i => { const g = B[i]; ui.close(); if (G.inZone) { G.leaveZone().then(() => G.startPlacing(g, true)); } else { if (G.insideHouse(G.P.pos) && GIFTS[g.id].r > 1.7) ui.toast('That one is big. Go outside.'); G.startPlacing(g, true); } } });
 };
 ui.wardrobe = first => new Promise(res => {
@@ -83,7 +86,7 @@ ui.drawLook = () => { const cv = G.lookOn; if (!cv) return; if (!G.look2) { G.lo
 
 // A quest's card: who needs help, and the gift he is working for.
 ui.questCard = (q, prizeChoices) => new Promise(res => {
-  let pickd = q.prize || prizeChoices?.[0]; const s = ui.sheet(`<div class="qc"><i class="qi" style="background:${q.color}">${q.icon}</i><div><h2>${esc(q.title)}</h2><p>“${esc(q.call)}”</p></div></div><h3>${prizeChoices ? 'Pick your gift' : 'You are working for'}</h3><div class="gifts pick">${(prizeChoices || [q.prize]).map(k => `<button data-a="pick" data-v="${k}"><i>${GIFTS[k].pic}</i>${GIFTS[k].name}</button>`).join('')}</div><button class="main" data-a="go">Help ${esc(q.who)}</button>`, { onClose: () => res(null) });
+  let pickd = q.prize || prizeChoices?.[0]; const s = ui.sheet(`<div class="qc"><i class="qi" style="background:${q.color}">${q.icon}</i><div><h2>${esc(q.title)}</h2><p>“${esc(q.call)}”</p></div></div><h3>${prizeChoices ? 'Pick your gift' : 'You are working for'}</h3><div class="gifts pick">${(prizeChoices || [q.prize]).map(k => `<button data-a="pick" data-v="${k}">${G.giftPic(k)}${GIFTS[k].name}</button>`).join('')}</div><button class="main" data-a="go">Help ${esc(q.who)}</button>`, { onClose: () => res(null) });
   const mark = () => s.querySelectorAll('[data-a=pick]').forEach(b => b.classList.toggle('sel', b.dataset.v === pickd)); mark(); btns(s, { pick: v => { pickd = v; mark(); G.speak(GIFTS[v].name); }, go: () => { sheetClose = null; ui.close(); G.lock = true; res(pickd); } }); G.speak(q.call);
 });
 ui.giftWon = id => new Promise(res => { const d = GIFTS[id]; el('gwname').textContent = d.name; el('gwsay').textContent = d.say; show('giftwon', true); G.speak(`You got a ${d.name}! ${d.say}`); ui._gw = v => { show('giftwon', false); res(v); }; });

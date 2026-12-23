@@ -1,7 +1,7 @@
 // Starts everything, keeps the save, and runs the game loop.
 'use strict';
 const SAVE = 'yo-signal-v1';
-const freshSave = () => ({ v: 1, seen: false, met: false, done: [], win: false, wins: 0, bag: [], world: [], got: {}, sparks: [], skills: {}, off: [], custom: { routines: [], questions: [] }, look: { skin: 1, hair: 0, style: 0, shirt: 0 }, glider: false, wraps: false, hour: 9, set: { sound: true, music: true, voice: true, vname: '', calm: false, time: 'auto', gfx: 'high', turns: 5 } });
+const freshSave = () => ({ v: 1, seen: false, met: false, done: [], win: false, wins: 0, bag: [], world: [], got: {}, sparks: [], fish: {}, skills: {}, off: [], custom: { routines: [], questions: [] }, look: { skin: 1, hair: 0, style: 0, shirt: 0 }, glider: false, wraps: false, hour: 9, set: { sound: true, music: true, voice: true, vname: '', calm: false, time: 'auto', gfx: 'high', turns: 5 } });
 G.writeSave = d => { try { localStorage.setItem(SAVE, JSON.stringify(d)); } catch (e) { } };
 let wiped = false; G.persist = () => { if (wiped) return; const S = G.save; S.hour = G.hour; if (G.P && !G.inZone && S.met) S.at = [+G.P.pos.x.toFixed(1), +G.P.pos.z.toFixed(1)]; G.writeSave(S); };
 G.wipe = () => { const keep = { set: G.save.set, custom: G.save.custom }; wiped = true; G.writeSave({ ...freshSave(), ...keep }); location.reload(); };
@@ -58,12 +58,13 @@ function loop(now) {
 
 G.start = () => {
   G.load(); G.cv = el('game'); const R = G.R = new THREE.WebGLRenderer({ canvas: G.cv, antialias: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; G.scene = new THREE.Scene(); G.cam = new THREE.PerspectiveCamera(55, 1, .15, 1300); G.camLook = new THREE.Vector3(); G.focus = new THREE.Vector3(); G.things = []; G.ticks = [];
-  G.initMaterials(); G.buildWorld(); G.buildHouse(); G.buildBigScreen(); G.buildZone(); G.initPlayer(); G.initPuffs(); G.buildFolk(); G.blip = G.makeBlip(); G.scene.add(G.blip.g); G.buildExtras(); G.initInput(); G.initUI(); G.applySettings();
+  G.initMaterials(); G.buildWorld(); G.buildHouse(); G.buildBigScreen(); G.buildZone(); G.initPlayer(); G.initPuffs(); G.buildFolk(); G.blip = G.makeBlip(); G.scene.add(G.blip.g); G.buildExtras(); G.buildFun(); G.initInput(); G.initUI(); G.applySettings();
   const S = G.save; REGIONS.forEach((r, i) => { const q = QUESTS.find(q => q.region === i); G.wake(i, S.done.includes(q.id) ? 1 : 0); }); if (S.win) { G.big.word = 'YO SIGNAL'; G.big.win = 1; } S.world.slice().forEach(G.spawnGift);
   // Title view: slowly circling the island
   G.titleFocus = new THREE.Vector3(0, 8, 0); G.camMode = 'cut'; G.P.who.g.visible = G.blip.g.visible = false; G.P.blob.visible = false; if (!S.seen) REGIONS.forEach((r, i) => G.wake(i, 1)); let ta = .55; G.ticks.push(dt => { if (G.mode !== 'title') return; ta += dt * .035; const wide = innerWidth > innerHeight ? 82 : 118; G.cam.position.set(Math.sin(ta) * wide, 34, Math.cos(ta) * wide + 8); G.camLook.set(0, 13, -4); });
   el('play').textContent = S.met ? 'Keep playing' : 'Play'; el('play').disabled = false; el('title').classList.add('ready'); el('play').addEventListener('click', G.play, { once: true });
   addEventListener('resize', G.resize); document.addEventListener('visibilitychange', () => { if (document.hidden) { G.persist(); G.hush(); ac?.suspend?.(); } else ac?.resume?.(); }); addEventListener('pagehide', G.persist);
+  G.cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G.persist(); location.reload(); }); // iPhones can drop the 3D view when memory is low
   G.ready = true; if (!G.manual) requestAnimationFrame(loop);
 };
 G.play = async () => {

@@ -10,6 +10,8 @@ const QUESTS = [
   { id: 'rescue', region: 3, title: 'Rescue Squad', skill: 'Feelings and helping', icon: '🆘', who: 'Tilly', gift: 'garage', call: 'HELP! HEEELP! We are stuck! Somebody help us!', how: 'Find out how they feel. Then pick what will help.', thanks: 'You saved everybody! You are a real helper.', color: '#1fb873' },
   { id: 'shop', region: 4, title: 'Ask the Shopkeeper', skill: 'Asking for things', icon: '🛒', who: 'Olive', gift: 'ferrari', call: 'Brrr! My shop is snowed in, and nobody ever asks for anything!', how: 'Tap the words to build a sentence.', thanks: 'What lovely asking! I saved something special for you.', color: '#e8313a' },
   { id: 'copy', region: null, title: 'Brick Copy', skill: 'Looking closely', icon: '🧱', who: 'Finn', gift: 'castle', after: 2, call: 'My brick model fell down! Can you build it again?', how: 'Look at the model. Build the same one.', thanks: 'It matches! You have sharp eyes.', color: '#8b4dff' },
+  { id: 'talk', region: null, title: 'Talk Show', skill: 'Conversation', icon: '🎤', who: 'Penny', gift: 'puppy', after: 3, call: 'My talk show starts now, and I need somebody to talk with!', how: 'Listen to what they say. Then pick what fits.', thanks: 'You are so easy to talk to!', color: '#ff5fa2' },
+  { id: 'road', region: null, title: 'Stop, Look, Go', skill: 'Street safety', icon: '🚦', who: 'Gus', gift: 'brickcar', after: 4, call: 'I am stuck across the street! Can you get to me safely?', how: 'Stop. Look both ways. Go when it is safe.', thanks: 'You crossed like a pro!', color: '#13a3a3' },
 ];
 
 // Daily routines, in the right order. "odd" is a card that does not belong (used on the hardest level).
@@ -61,6 +63,36 @@ const LEVELS = {
   rescue: [2, 3, 3, 4, 4],                                     // choices
   shop: [1, 2, 3, 4, 5],                                       // sentence pattern, see quests.js
   copy: [[1, 3], [1, 4], [2, 2], [2, 3], [3, 3]],              // bricks wide, bricks tall
+  talk: [2, 3, 3, 4, 4],                                       // choices
+  road: [{}, { park: true }, { park: true, two: true }, { park: true, two: true, sign: true }, { park: true, two: true, sign: true, hurry: true }], // parked cars, cars from both sides, a walk sign, a friend who says hurry
 };
+// Talk Show. line = what they say, right = a good answer, not = answers that do not fit, back = what they say next, tip = a small hint.
+const TALKS = [
+  { lv: 1, who: 'Penny', line: 'Hi, Yo!', right: 'Hi, Penny!', not: ['Pizza.', 'Good night.', 'Go away.'], back: 'I am happy you are here!', tip: 'Penny said hi. What do you say back?' },
+  { lv: 1, who: 'Marlo', line: 'What is your name?', right: 'My name is Yo.', not: ['Seven.', 'It is raining.', 'A blue car.'], back: 'Nice to meet you, Yo!', tip: 'Marlo wants to know your name.' },
+  { lv: 1, who: 'Olive', line: 'Here is a cookie for you.', right: 'Thank you!', not: ['Goodbye.', 'I am nine.', 'No signal.'], back: 'You are welcome, dear!', tip: 'Olive gave you something.' },
+  { lv: 1, who: 'Finn', line: 'See you tomorrow!', right: 'Bye, Finn!', not: ['Hello.', 'Yes, please.', 'My shirt.'], back: 'Bye, Yo!', tip: 'Finn is leaving.' },
+  { lv: 1, who: 'Tilly', line: 'How are you?', right: 'I am good!', not: ['It is a TV.', 'Tuesday.', 'Over there.'], back: 'Me too!', tip: 'Tilly asks how you feel.' },
+  { lv: 2, who: 'Gus', line: 'What do you like to drive?', right: 'I like the Cybertruck.', not: ['I like pancakes.', 'It is bedtime.', 'My name is Yo.'], back: 'Me too! It is so fast.', tip: 'Gus asked about driving.' },
+  { lv: 2, who: 'Penny', line: 'What did you eat for lunch?', right: 'I had a sandwich.', not: ['I had a nap.', 'It is green.', 'On the roof.'], back: 'Yum! I had soup.', tip: 'Penny asked about food.' },
+  { lv: 2, who: 'Marlo', line: 'Do you want to play a game?', right: 'Yes, I want to play!', not: ['It was yesterday.', 'I see a bug.', 'Three.'], back: 'Great! You go first.', tip: 'Marlo asked you to play.' },
+  { lv: 2, who: 'Finn', line: 'Where is your TV?', right: 'It is in my house.', not: ['It is loud.', 'At nine o\'clock.', 'Because I like it.'], back: 'Can I see it later?', tip: 'Where means a place.' },
+  { lv: 2, who: 'Tilly', line: 'Who helped you build that?', right: 'My friend Finn did.', not: ['In the garage.', 'With bricks.', 'Last week.'], back: 'You two are a good team.', tip: 'Who means a person.' },
+  { lv: 3, who: 'Penny', line: 'I got a new puppy!', right: 'Wow! What is his name?', not: ['I like trucks.', 'I am hungry.', 'My shoes are blue.'], back: 'His name is Pixel!', tip: 'Ask about the puppy.' },
+  { lv: 3, who: 'Gus', line: 'My truck broke down today.', right: 'Oh no! Can you fix it?', not: ['Yay!', 'I had cereal.', 'Do you like hats?'], back: 'I think so. Thanks for asking.', feel: 'sad', tip: 'Gus had a problem.' },
+  { lv: 3, who: 'Olive', line: 'I went to the beach.', right: 'Fun! Did you swim?', not: ['I have a brother.', 'Turn left.', 'It is a bug light.'], back: 'I did! The water was warm.', tip: 'Ask about the beach.' },
+  { lv: 3, who: 'Finn', line: 'I built a tower ten bricks tall!', right: 'That is so tall! Good job!', not: ['I want a snack.', 'It is Monday.', 'I do not care.'], back: 'Thanks! Want to see it?', tip: 'Finn is proud.' },
+  { lv: 3, who: 'Tilly', line: 'I do not feel good today.', right: 'I hope you feel better.', not: ['Watch this!', 'Me first!', 'I like red.'], back: 'Thank you, Yo. That is nice.', feel: 'sick', tip: 'Say something kind.' },
+  { lv: 4, who: 'Marlo', line: 'I love surfing. What do you love?', right: 'I love TVs. Do you like TV?', not: ['I love surfing is a word.', 'No.', 'You talk a lot.'], back: 'I do! I like funny shows.', tip: 'Answer, then ask something back.' },
+  { lv: 4, who: 'Penny', line: 'I went to a birthday party!', right: 'Cool! Was there cake?', not: ['I know a lot about trucks.', 'My birthday is better.', 'Okay, bye.'], back: 'Yes! It was chocolate.', tip: 'Ask about the party.' },
+  { lv: 4, who: 'Olive', line: 'Can you hold this for a minute?', note: 'Yo is busy tying his shoe.', right: 'Just a second, please.', not: ['Leave me alone!', 'I like minutes.', 'What a nice shop.'], back: 'Take your time, dear.', tip: 'How can you say wait in a nice way?' },
+  { lv: 4, who: 'Gus', line: 'The flim flam goes in the zoozle.', right: 'I do not understand. Can you say it again?', not: ['Yes.', 'You are silly and wrong.', 'I went to school.'], back: 'Sure! The key goes in the door.', tip: 'It is okay to ask when you do not understand.' },
+  { lv: 4, who: 'Finn', line: 'Sorry I bumped into you.', right: 'That is okay.', not: ['I am telling!', 'You are the worst.', 'What is for dinner?'], back: 'Thanks, Yo.', feel: 'worried', tip: 'Finn said sorry.' },
+  { lv: 5, who: 'Tilly', line: 'Yeah. Uh huh. Trucks. Okay.', note: 'Yo has talked about trucks for a long time. Tilly looks away.', right: 'What do you want to talk about?', not: ['Trucks have big wheels too!', 'Look at me!', 'You are boring.'], back: 'Ooh! Let me tell you about my bike.', feel: 'worried', tip: 'Tilly wants a turn.' },
+  { lv: 5, who: 'Marlo', line: 'It is raining cats and dogs!', right: 'You mean it is raining a lot!', not: ['Where are the cats?', 'Dogs can not fly.', 'I will catch one.'], back: 'Ha! Yes, a whole lot.', tip: 'It is a funny way to say something.' },
+  { lv: 5, who: 'Penny', line: 'I like your idea. But I want to do mine first.', right: 'Okay. Yours, then mine.', not: ['No! Mine first!', 'Then I quit.', 'Your idea is bad.'], back: 'Deal! You are a good friend.', tip: 'How can you both get a turn?' },
+  { lv: 5, who: 'Olive', line: 'Do you like my new hat?', note: 'Yo does not really like it.', right: 'It is very colorful!', not: ['It is ugly.', 'I hate hats.', 'Take it off.'], back: 'Thank you, dear!', tip: 'Say something true and kind.' },
+  { lv: 5, who: 'Gus', line: 'Everybody laughed when I fell.', right: 'That sounds hard. Are you okay?', not: ['Ha ha, I bet!', 'I never fall.', 'Do you like pie?'], back: 'I am okay now. Thanks, buddy.', feel: 'sad', tip: 'How does Gus feel?' },
+];
 const PRAISE = ['Yes!', 'You got it!', 'Nice work!', 'That is right!', 'Great thinking!', 'Way to go, Yo!'];
 const RETRY = ['Not that one. Try again.', 'Good try. Look again.', 'Almost! Try another one.'];

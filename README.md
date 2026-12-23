@@ -16,6 +16,8 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/lessons.js` | Quests and lesson content |
 | `js/quests.js` | How quests play, and how difficulty adjusts |
 | `js/gifts.js` | The gifts and how they are placed |
+| `js/fun.js` | Puppy, brick car, fishing, and the Talk Show and street safety quests |
+| `js/ferrari.js` | The Ferrari shape data |
 | `js/story.js` | The people, the intro, the ending |
 | `js/world.js` | The island, sky, water and plants |
 | `js/models.js` | People, cars, TVs and the house |
@@ -26,4 +28,4 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 
 Progress is saved in the browser under `yo-signal-v1`.
 
-three.js is MIT licensed and loads from jsDelivr. Credits for the old game's car model are in `old-world/`.
+three.js is MIT licensed and loads from jsDelivr. The red Ferrari is a lighter copy of the 458 Italia model by vicent091036 that ships with the three.js car example.
