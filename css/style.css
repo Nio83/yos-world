@@ -93,3 +93,8 @@ body.photo > *:not(#game):not(#toast) { display: none !important; }
 #breath { position: absolute; inset: 0; display: none; place-items: center; pointer-events: none; } #breath.on { display: grid; }
 #breath > div { position: relative; width: min(46vmin, 260px); aspect-ratio: 1; display: grid; place-items: center; margin-top: -8vh; } #bcirc { position: absolute; inset: 0; border-radius: 50%; background: rgba(127, 245, 224, .55); border: 5px solid #fff; transform: scale(.45); }
 #bword { position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #13204a; color: #fff; font-weight: 700; font-size: 20px; border-radius: 14px; padding: 8px 16px; } #bdots { position: relative; color: #fff; font-size: 17px; letter-spacing: 3px; text-shadow: 0 1px 3px #0008; }
+
+/* My album */
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 12px; } .album div { background: var(--soft); border-radius: 18px; padding: 12px 6px; display: grid; justify-items: center; gap: 2px; text-align: center; } .album i { font-style: normal; font-size: 34px; filter: grayscale(1); opacity: .45; } .album b { font-size: 14px; line-height: 1.2; } .album small { font-size: 13px; }
+.album .got { background: #ffe9a8; } .album .got i { filter: none; opacity: 1; }
+@media (max-height: 520px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

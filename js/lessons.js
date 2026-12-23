@@ -24,6 +24,9 @@ const ROUTINES = [
   { name: 'Go for a drive', steps: [['🔑', 'Get the key'], ['🚪', 'Open the car door'], ['💺', 'Sit down'], ['🔒', 'Buckle my seat belt'], ['🚗', 'Drive'], ['🅿️', 'Park']], odd: ['🧁', 'Bake a cupcake'] },
   { name: 'Build with bricks', steps: [['📦', 'Open the box'], ['📋', 'Look at the picture'], ['🧱', 'Find the bricks'], ['🔨', 'Build it'], ['🎉', 'Show someone'], ['🧹', 'Clean up']], odd: ['🪥', 'Brush teeth'] },
   { name: 'Watch my TV', steps: [['🙋', 'Ask first'], ['🔌', 'Plug it in'], ['🔘', 'Turn it on'], ['📺', 'Pick a show'], ['🛋️', 'Sit and watch'], ['📴', 'Turn it off']], odd: ['🧦', 'Put on socks'] },
+  { name: 'Take care of my puppy', steps: [['🥣', 'Fill the food bowl'], ['💧', 'Fill the water bowl'], ['🦮', 'Put on the leash'], ['🚶', 'Go for a walk'], ['🛁', 'Wash muddy paws'], ['💤', 'Nap time']], odd: ['🎬', 'Go to a movie'] },
+  { name: 'Go to the store', steps: [['📝', 'Make a list'], ['🛒', 'Get a cart'], ['🍎', 'Find the food'], ['🧍', 'Wait in line'], ['💵', 'Pay'], ['🛍️', 'Carry the bags']], odd: ['🛏️', 'Make the bed'] },
+  { name: 'Calm my body', steps: [['✋', 'Stop'], ['🌬️', 'Take a slow breath'], ['🔢', 'Count to five'], ['💬', 'Say how I feel'], ['🙋', 'Ask for help'], ['🙂', 'Try again']], odd: ['📢', 'Shout'] },
 ];
 
 // People who need help. lv = first level it shows up. scene: tower, tree, box, sea, ground
@@ -47,6 +50,10 @@ const RESCUES = [
 ];
 // Things friends lose around the island: [shape, what they call it]. Shapes: ball, hat, box, bear, kite, cup
 const ERRANDS = [['ball', 'ball'], ['hat', 'hat'], ['box', 'gift box'], ['bear', 'teddy bear'], ['kite', 'kite'], ['cup', 'cup']];
+RESCUES.push(
+  { lv: 2, scene: 'ground', line: 'Brrr! I am all wet!', say: 'It rained on Finn. He is shivering.', feel: 'sad', help: ['🧣', 'Get him a warm towel'], not: [['🧊', 'Give him ice'], ['💦', 'Splash him'], ['👋', 'Walk away']] },
+  { lv: 3, scene: 'ground', line: 'I can not find my mom!', say: 'Tilly is lost in the store.', feel: 'scared', help: ['🧑‍💼', 'Find a store worker with her'], not: [['🙈', 'Play hide and seek'], ['🍬', 'Look at candy'], ['🚪', 'Send her outside']] },
+);
 const FEELINGS = { happy: ['😀', 'Happy'], sad: ['😢', 'Sad'], scared: ['😨', 'Scared'], mad: ['😠', 'Mad'], surprised: ['😮', 'Surprised'], sick: ['🤢', 'Sick'], worried: ['😟', 'Worried'], proud: ['😌', 'Proud'], calm: ['🙂', 'Calm'] };
 
 // Things in the shop: [picture, one, many]
@@ -94,6 +101,11 @@ const TALKS = [
   { lv: 5, who: 'Marlo', line: 'It is raining cats and dogs!', right: 'You mean it is raining a lot!', not: ['Where are the cats?', 'Dogs can not fly.', 'I will catch one.'], back: 'Ha! Yes, a whole lot.', tip: 'It is a funny way to say something.' },
   { lv: 5, who: 'Penny', line: 'I like your idea. But I want to do mine first.', right: 'Okay. Yours, then mine.', not: ['No! Mine first!', 'Then I quit.', 'Your idea is bad.'], back: 'Deal! You are a good friend.', tip: 'How can you both get a turn?' },
   { lv: 5, who: 'Olive', line: 'Do you like my new hat?', note: 'Yo does not really like it.', right: 'It is very colorful!', not: ['It is ugly.', 'I hate hats.', 'Take it off.'], back: 'Thank you, dear!', tip: 'Say something true and kind.' },
+  { lv: 1, who: 'Gus', line: 'Do you want a snack?', right: 'Yes, please!', not: ['Good morning.', 'It is a truck.', 'Bye.'], back: 'Here you go, buddy.', tip: 'Gus is offering you something.' },
+  { lv: 2, who: 'Olive', line: 'When do you go to bed?', right: 'I go to bed at night.', not: ['In my bed.', 'With my mom.', 'I like toast.'], back: 'Sleep well tonight, dear.', tip: 'When means a time.' },
+  { lv: 3, who: 'Marlo', line: 'I am going to see a movie tonight.', right: 'Cool! Which movie?', not: ['My socks are wet.', 'No, you are not.', 'Seven.'], back: 'One about a robot!', tip: 'Ask about the movie.' },
+  { lv: 4, who: 'Tilly', line: 'I am stuck on this puzzle.', right: 'Do you want some help?', not: ['I am great at puzzles.', 'Puzzles are for babies.', 'What time is it?'], back: 'Yes, please! Let us do it together.', feel: 'worried', tip: 'What could you offer?' },
+  { lv: 5, who: 'Finn', line: 'Hold your horses!', right: 'Okay, I will wait.', not: ['I do not have a horse.', 'Horses are fast!', 'Which horse?'], back: 'Thanks! I am almost ready.', tip: 'It is a funny way to say wait.' },
   { lv: 5, who: 'Gus', line: 'Everybody laughed when I fell.', right: 'That sounds hard. Are you okay?', not: ['Ha ha, I bet!', 'I never fall.', 'Do you like pie?'], back: 'I am okay now. Thanks, buddy.', feel: 'sad', tip: 'How does Gus feel?' },
 ];
 const PRAISE = ['Yes!', 'You got it!', 'Nice work!', 'That is right!', 'Great thinking!', 'Way to go, Yo!'];
