@@ -46,7 +46,7 @@ const colsOf = (o, d) => (d.car ? [{ hx: 1.05, hz: o.g.userData.car.len, h: 1.3 
 G.spawnGift = gift => {
   const d = GIFTS[gift.id]; if (!d) return null; const g = d.make(gift), o = { gift, d, g }; g.position.set(gift.x, G.floorAt(gift.x, gift.z, heightAt(gift.x, gift.z) + .3), gift.z); g.rotation.y = gift.a || 0; if (gift.ch && g.userData.tv) g.userData.tv.set(gift.ch); G.island.add(g); G.placed.push(o); G.moveGiftCol(o);
   o.things = [];
-  if (d.car) o.things.push({ o, r: 3.6, label: 'Drive', icon: 'wheel', act: () => G.enterCar(o), get x() { return g.position.x; }, get z() { return g.position.z; }, get y() { return g.position.y; } }); else o.things.push({ o, get r() { return o.held ? 0 : d.r + 1.5; }, get label() { return d.use ? (typeof d.use.label === 'function' ? d.use.label(o) : d.use.label) : 'Move'; }, icon: d.use ? d.use.icon : 'hand', act: () => d.use ? d.use.act(o) : G.pickUp(o), get x() { return g.position.x; }, get z() { return g.position.z; }, get y() { return g.position.y; } });
+  if (d.car) o.things.push({ o, r: 3.6, label: d.ride || 'Drive', icon: d.ride ? 'sit' : 'wheel', act: () => G.enterCar(o), get x() { return g.position.x; }, get z() { return g.position.z; }, get y() { return g.position.y; } }); else o.things.push({ o, get r() { return o.held ? 0 : d.r + 1.5; }, get label() { return d.use ? (typeof d.use.label === 'function' ? d.use.label(o) : d.use.label) : 'Move'; }, icon: d.use ? d.use.icon : 'hand', act: () => d.use ? d.use.act(o) : G.pickUp(o), get x() { return g.position.x; }, get z() { return g.position.z; }, get y() { return g.position.y; } });
   return o;
 };
 G.moveGiftCol = o => { o.cols?.forEach(G.delCol); if (o.d.car) { o.g.rotation.x = o.g.rotation.x || 0; } o.cols = colsOf(o, o.d); };

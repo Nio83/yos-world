@@ -62,7 +62,7 @@ G.initPlayer = () => {
 G.dressYo = () => { const L = G.save.look, old = G.P.who; if (old) G.scene.remove(old.g); const w = G.P.who = G.makePerson({ mat: G.mats.own, skin: SKINS[L.skin], hair: HAIRC[L.hair], shirt: SHIRTS[L.shirt], style: L.style, cap: SHIRTS[(L.shirt + 1) % 6] }); w.pose = old ? old.pose : 'idle'; G.scene.add(w.g); w.g.position.copy(G.P.pos); G.gearYo?.(); };
 G.teleport = (x, z, yaw, y) => { const P = G.P; P.pos.set(x, y ?? G.floorAt(x, z, 999), z); if (y == null) P.pos.y = G.floorAt(x, z, 999); P.vy = 0; P.sp = 0; P.glide = P.sitting = false; if (yaw != null) { P.yaw = yaw; G.camYaw = yaw + Math.PI; } G.walkTo = null; G.snapCam = true; };
 G.jump = () => {
-  const P = G.P; if (G.deep) return; if (!G.canMove() || P.car) { if (P.car) G.sfx('honk'); return; } G.idle = 0; if (P.sitting) { G.stand(); return; }
+  const P = G.P; if (G.deep) return; if (!G.canMove() || P.car) { if (P.car) (P.car.g.userData.car.honkFn || (() => G.sfx('honk')))(); return; } G.idle = 0; if (P.sitting) { G.stand(); return; }
   // A tap just after stepping off an edge still jumps, and a tap just before landing jumps on landing.
   if (P.ground || P.swim || (!P.glide && P.vy <= 0 && G.t - (P.groundT ?? -9) < .16)) { P.groundT = P.wantJump = -9; P.vy = P.swim ? 7 : 8.6; P.ground = false; P.jumpT = G.t; G.sfx('jump'); }
   else if (!P.glide && G.save.glider) { P.glide = true; P.vy = Math.max(P.vy, -1); G.sfx('glide'); } else if (P.glide) P.glide = false; else P.wantJump = G.t;
@@ -77,7 +77,7 @@ function updatePlayer(dt) {
   if (P.car) { driveCar(dt, dirx, dirz, m); return; }
   if (G.deep) { G.swimDeep(dt, dirx, dirz, m); return; }
   if (m && G.doing?.only) G.doing.act();
-  if (P.sitting) { w.pose = 'sit'; if (m) G.stand(); w.g.position.copy(p); w.g.position.y -= .28; w.g.rotation.y = P.yaw; w.sp = 0; G.animPerson(w, dt); P.blob.visible = false; return; }
+  if (P.sitting) { w.pose = P.sitting.pose || 'sit'; if (m) G.stand(); else P.sitting.ride?.(dt); if (!P.sitting) G.ui.refresh(); w.g.position.copy(p); w.g.position.y -= .28; w.g.rotation.y = P.yaw; w.sp = 0; G.animPerson(w, dt); P.blob.visible = false; return; }
   const water = G.inZone ? null : waterAt(p.x, p.z); P.swim = water != null && p.y < water - .55;
   const top = P.swim ? 4.6 : P.glide ? 11 : 8.6; P.sp = damp(P.sp, m * top, m ? 9 : 13, dt); if (P.sp < .05) P.sp = 0;
   if (m) { P.yaw += angDiff(P.yaw, Math.atan2(dirx, dirz)) * (1 - Math.exp(-13 * dt)); P.dx = dirx; P.dz = dirz; }
@@ -102,15 +102,15 @@ function updatePlayer(dt) {
 }
 
 // ---------- Driving: push the way you want to go ----------
-G.enterCar = c => { const P = G.P; G.dropCarry?.(); P.car = c; P.sp = 0; G.walkTo = null; const D = c.g.userData.car; P.who.pose = 'drive'; c.vel = 0; P.yaw = c.g.rotation.y; G.sfx('door'); G.engine?.(D.sound); G.ui.refresh(); };
+G.enterCar = c => { const P = G.P; G.dropCarry?.(); P.car = c; P.sp = 0; G.walkTo = null; const D = c.g.userData.car; P.who.pose = 'drive'; c.vel = 0; P.yaw = c.g.rotation.y; G.sfx('door'); D.sound && G.engine?.(D.sound); G.ui.refresh(); };
 G.exitCar = () => { const P = G.P, c = P.car; if (!c) return; P.car = null; G.engine?.(null); c.gift.x = c.g.position.x; c.gift.z = c.g.position.z; c.gift.a = c.yaw ?? c.g.rotation.y; G.moveGiftCol?.(c); G.persist(); const a = c.gift.a, D = c.g.userData.car; for (const s of [1, -1, 1.8, -1.8]) { const x = c.g.position.x + Math.cos(a) * (D.wid + .8) * s, z = c.g.position.z - Math.sin(a) * (D.wid + .8) * s; if (waterAt(x, z) == null) { P.pos.set(x, G.floorAt(x, z, 99), z); break; } } P.vy = 0; P.sp = 0; P.yaw = a; G.sfx('door'); G.ui.refresh(); };
 function driveCar(dt, dx, dz, m) {
   const P = G.P, c = P.car, g = c.g, D = g.userData.car, q = g.position; if (c.yaw == null) c.yaw = g.rotation.y;
   if (m) { const want = Math.atan2(dx, dz), diff = angDiff(c.yaw, want), sharp = Math.abs(diff), tr = (2.7 - clamp(c.vel / D.speed, 0, 1) * .9); c.yaw += clamp(diff, -tr * dt, tr * dt); c.steer = damp(c.steer || 0, clamp(diff * 1.4, -.5, .5), 10, dt); const tgt = D.speed * m * (sharp > 1.9 ? .28 : sharp > .8 ? .6 : 1); c.vel = damp(c.vel, tgt, tgt > c.vel ? (D.sound === 'v8' ? 1.5 : 1.25) : 3, dt); } else { c.vel = damp(c.vel, 0, 2.2, dt); c.steer = damp(c.steer || 0, 0, 10, dt); }
   if (c.vel < .05) c.vel = 0; const nx = q.x + Math.sin(c.yaw) * c.vel * dt, nz = q.z + Math.cos(c.yaw) * c.vel * dt, t = { x: nx, z: nz }, fx = nx + Math.sin(c.yaw) * D.len, fz = nz + Math.cos(c.yaw) * D.len;
-  const steep = (heightAt(fx, fz) - heightAt(nx, nz)) / D.len > 1.0, wet = heightAt(fx, fz) < .15 || waterAt(fx, fz) != null || Math.hypot(nx, nz) > 170;
+  const steep = (heightAt(fx, fz) - heightAt(nx, nz)) / D.len > 1.0, wet = !D.hover && (heightAt(fx, fz) < .15 || waterAt(fx, fz) != null) || Math.hypot(nx, nz) > 170;
   if (steep || wet) { c.vel *= Math.exp(-14 * dt); if (c.vel > 3) G.sfx('bump'); } else { const f = { x: fx - Math.sin(c.yaw) * .9, z: fz - Math.cos(c.yaw) * .9 }, f0x = f.x, f0z = f.z; const h1 = G.collide(f, 1.05, q.y + .3, 1.4, c), h2 = G.collide(t, 1.15, q.y + .3, 1.4, c); if (h1 || h2) { t.x += f.x - f0x; t.z += f.z - f0z; if (c.vel > 7) { G.sfx('bump'); G.puff(f.x, q.y + .8, f.z, 0xffffff, 8); } c.vel *= Math.exp(-9 * dt); } q.x = t.x; q.z = t.z; }
-  const s = Math.sin(c.yaw), k = Math.cos(c.yaw), L = D.len * .65, hf = heightAt(q.x + s * L, q.z + k * L), hb = heightAt(q.x - s * L, q.z - k * L), hl = heightAt(q.x + k, q.z - s), hr = heightAt(q.x - k, q.z + s), fl = G.floorAt(q.x, q.z, q.y + .4), y = Math.max((hf + hb) / 2, fl);
+  const s = Math.sin(c.yaw), k = Math.cos(c.yaw), L = D.len * .65, hf = heightAt(q.x + s * L, q.z + k * L), hb = heightAt(q.x - s * L, q.z - k * L), hl = heightAt(q.x + k, q.z - s), hr = heightAt(q.x - k, q.z + s), fl = G.floorAt(q.x, q.z, q.y + .4), y = Math.max((hf + hb) / 2, fl, D.hover ? waterAt(q.x, q.z) ?? 0 : -99);
   q.y = damp(q.y, y, 16, dt); g.rotation.order = 'YXZ'; g.rotation.y = c.yaw; g.rotation.x = damp(g.rotation.x, -Math.atan2(hf - hb, 2 * L), 9, dt); g.rotation.z = damp(g.rotation.z, Math.atan2(hl - hr, 2) - (c.steer || 0) * clamp(c.vel / D.speed, 0, 1) * .09, 9, dt);
   (g.wheels || []).forEach((w, i) => { w.rotation.order = 'YXZ'; w.rotation.x += c.vel * dt / .42; if (i < 2) w.rotation.y = c.steer || 0; }); if (c.vel > 8 && roadDist(q.x, q.z) > ROADW && Math.random() < dt * 22) G.puff(q.x - s * D.len, q.y + .2, q.z - k * D.len, 0xe8dcae, 1);
   P.pos.copy(q); P.yaw = c.yaw; P.sp = c.vel; const w = P.who; w.pose = 'drive'; g.updateMatrixWorld(); w.g.position.set(...D.seat).applyMatrix4(g.matrixWorld); w.g.rotation.set(g.rotation.x, c.yaw, g.rotation.z, 'YXZ'); w.g.visible = !D.low || true; G.animPerson(w, dt); P.blob.visible = false; P.glider.visible = false; G.engineSet?.(c.vel / D.speed, m);
