@@ -30,4 +30,4 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 
 Progress is saved in the browser under `yo-signal-v1`.
 
-three.js is MIT licensed and loads from jsDelivr. The red Ferrari is a lighter copy of the 458 Italia model by vicent091036 that ships with the three.js car example.
+three.js 0.170 is MIT licensed and kept in `vendor/`. The red Ferrari is a lighter copy of the 458 Italia model by vicent091036 that ships with the three.js car example.
