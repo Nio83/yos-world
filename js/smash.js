@@ -1,5 +1,5 @@
 // Signal Smash: a mini game inside the world, built like the old classics. One rule: smash every TV. Miss three and the truck drops.
-// Bugs join in after the first giant TV and the Zevo after the second, so there is only ever one new thing to learn.
+// Bugs join in after a few TVs (tap the button to shoot a Zevo that catches them) and the turbo Zevo after the second giant TV, so there is only ever one new thing to learn.
 'use strict';
 (() => {
   const V3 = THREE.Vector3, X0 = 6000, TAU = Math.PI * 2;
@@ -18,8 +18,9 @@
     { n: 'Giant Zevo', make: () => { const g = new THREE.Group(), z = G.makeZevo(4.4); z.rotation.x = Math.PI / 2; z.position.set(0, .8, -2.6); g.add(z); return g; }, top: 1.5 },
   ];
   const PRIZES = ['trampoline', 'lights', 'fire', 'tvwall', 'disco', 'rocket'];
-  Object.assign(ICON, { smash: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M12 5l-2 4 4 3-3 5M8 21h8"/>' });
-  const LIVES = 3, TIPS = { x: ['Dodge the bugs!', '#c2202b'], z: ['Grab the Zevo!', '#3a63e0'] };
+  Object.assign(ICON, { zap: '<rect x="6" y="2" width="12" height="18" rx="4" fill="#fff" stroke="#12224a" stroke-width="1.4"/><rect x="8.6" y="5" width="6.8" height="9.5" rx="2" fill="#3f7bff" stroke="none"/><rect x="10.4" y="6.8" width="3.2" height="5.9" rx="1.2" fill="#c9dcff" stroke="none"/><path d="M8 21.6h8" stroke="#12224a" stroke-width="2"/>', smash: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M12 5l-2 4 4 3-3 5M8 21h8"/>' });
+  const RELOAD = .8, RANGE = 105, BUGS = 5; // Zevo shots: seconds between shots, how far they reach, and the TV where bugs start
+  const LIVES = 3, TIPS = { x: ['Tap to catch the bug!', '#c2202b', 'shoot'], z: ['Grab the Zevo!', '#3a63e0', 'z'] };
   const data = () => { const D = G.save.smash || (G.save.smash = { walls: 0, ride: 0, runs: 0 }); D.hi = D.hi || 0; D.met = D.met || {}; return D; };
 
   let S, cam, root, T, sky, ground, gtex, R, ui$, beatT = 0, beat = 0, tex;
@@ -58,8 +59,9 @@
     const hg = new Build(); hg.box(1, 1, 1, '#ffffff', 0, .5, 0).box(.62, .3, .62, '#ffffff', 0, 1.15, 0); T.hill = inst(hg.geo(), new THREE.MeshLambertMaterial({ vertexColors: true }), 60); T.hz = Array.from({ length: 60 }, (_, i) => ({ s: i % 2 ? 1 : -1, z: i * 17, x: 46 + hash2(i, 3) * 90, w: 14 + hash2(i, 5) * 20, h: 8 + hash2(i, 9) * 44 }));
     const cg = new Build(); cg.box(12, 3.4, 7, '#ffffff', 0, 0, 0).box(7, 3, 5, '#ffffff', 1, 2.6, 0); T.cl = inst(cg.geo(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .85 }), 26); T.cz = Array.from({ length: 26 }, (_, i) => ({ x: (hash2(i, 1) - .5) * 200, y: 52 + hash2(i, 2) * 40, z: i * 40 }));
     // The bug to dodge and the Zevo to grab
-    const item = (n, col, r, make) => Array.from({ length: n }, () => { const g = new THREE.Group(); g.add(make(g), new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .28, depthWrite: false }))); g.visible = false; root.add(g); return g; });
+    const item = (n, col, r, make) => Array.from({ length: n }, () => { const g = new THREE.Group(); g.add(make(g), new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .42, depthWrite: false }))); g.visible = false; root.add(g); return g; });
     T.pool = { z: item(2, '#4f7bff', 3.8, () => { const z = G.makeZevo(4.4); z.position.y = -2.7; z.rotation.y = Math.PI; return z; }), x: item(5, '#e8313a', 3, g => { const b = G.makeBug('#7a2f9c'); b.scale.setScalar(15); b.rotation.y = Math.PI; g.bug = b; return b; }) };
+    T.shots = Array.from({ length: 4 }, () => { const g = new THREE.Group(), z = G.makeZevo(3); z.position.y = -1.8; g.add(z, new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 10), new THREE.MeshBasicMaterial({ color: '#7ff5ff', transparent: true, opacity: .3, depthWrite: false }))); g.visible = false; root.add(g); return g; });
     T.sh = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), new THREE.MeshBasicMaterial({ color: '#0b1440', transparent: true, opacity: .35, depthWrite: false })); T.sh.rotation.x = -Math.PI / 2; root.add(T.sh);
     // Words on the wall: how far it is
     const wc = document.createElement('canvas'); wc.width = 512; wc.height = 128; T.wc = wc.getContext('2d'); T.wt = new THREE.CanvasTexture(wc); T.wt.colorSpace = THREE.SRGBColorSpace; T.ws = new THREE.Mesh(new THREE.PlaneGeometry(36, 9), new THREE.MeshBasicMaterial({ map: T.wt, fog: false })); T.ws.rotation.y = Math.PI; root.add(T.ws);
@@ -67,6 +69,8 @@
     const hm = c => new THREE.MeshBasicMaterial({ color: c, fog: false, depthTest: false, transparent: true, toneMapped: false }); T.ring = new THREE.Mesh(new THREE.TorusGeometry(4, .28, 8, 36), hm('#ffd23f')); T.ring.renderOrder = 8; root.add(T.ring);
     // The aim mark: where the truck will be when it reaches that TV
     T.aim = new THREE.Group(); T.aim.add(new THREE.Mesh(new THREE.TorusGeometry(1.5, .22, 8, 28), hm('#ffd23f')), new THREE.Mesh(new THREE.CircleGeometry(.5, 16), hm('#ffd23f'))); T.aim.children[1].rotation.y = Math.PI; T.aim.children.forEach(m => m.renderOrder = 9); root.add(T.aim);
+    // A red ring marks the bug that the Zevo button will catch, even when the truck or a TV is in front of it
+    T.bring = new THREE.Mesh(new THREE.TorusGeometry(3.3, .34, 8, 32), hm('#ff3b46')); T.bring.renderOrder = 10; root.add(T.bring);
     // Boost flames
     T.fl = [-.6, .6].map(x => { const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 3.6, 10), new THREE.MeshBasicMaterial({ color: '#7ff5ff', transparent: true, opacity: .9 })); m.rotation.x = -Math.PI / 2; m.position.set(x, .9, -4.4); return m; });
     T.ride = new THREE.Group(); root.add(T.ride);
@@ -85,8 +89,8 @@
 
   // ---------- One jump ----------
   function reset() {
-    R = { st: 'aim', t: 0, x: 0, y: rampY(-RAMP_LEN) + .1, z: -RAMP_LEN - 3, vy: 0, v: 0, tx: 0, ty: MIDY, lives: LIVES, turbo: 0, score: 0, newWalls: [], shake: 0, stop: 0, pitch: 0, roll: 0, spinV: 0, n: 0, last: [0, 15], O: [], fov: 0, airT: 0, moved: 0, slow: 0, slowT: 0, dead: 0 }; if (stick.id === null) stick.x = stick.y = 0;
-    T.d.forEach(d => d.l = 0); for (const k in T.pool) T.pool[k].forEach(g => { g.visible = false; g.o = null; }); for (let i = 0; i < T.tv.n; i++) T.tv.set(i, 0, 0, 0, 0, 0, 0, 0); T.free = [...Array(T.tv.n).keys()];
+    R = { st: 'aim', t: 0, x: 0, y: rampY(-RAMP_LEN) + .1, z: -RAMP_LEN - 3, vy: 0, v: 0, tx: 0, ty: MIDY, lives: LIVES, turbo: 0, score: 0, newWalls: [], shake: 0, stop: 0, pitch: 0, roll: 0, spinV: 0, n: 0, last: [0, 15], O: [], fov: 0, airT: 0, moved: 0, slow: 0, slowT: 0, dead: 0, load: 0 }; if (stick.id === null) stick.x = stick.y = 0;
+    T.shots.forEach(g => { g.visible = false; g.q = null; }); T.d.forEach(d => d.l = 0); for (const k in T.pool) T.pool[k].forEach(g => { g.visible = false; g.o = null; }); for (let i = 0; i < T.tv.n; i++) T.tv.set(i, 0, 0, 0, 0, 0, 0, 0); T.free = [...Array(T.tv.n).keys()];
     stickSize(); stickMove(); makeWall(0); gen(); view(true); hud(); for (const k of ['mjend', 'mjhint', 'mjpop', 'mjtip']) el$(k).classList.remove('on'); T.yo.pose = 'wave';
   }
   const ready = () => { el$('mjaim').classList.add('on'); el$('mjbest').textContent = data().hi ? `Best: ${data().hi}` : 'Miss three and you drop'; };
@@ -98,7 +102,7 @@
     while (spot(R.n) < R.z + 150) {
       const n = R.n++, z = spot(n), zone = zoneOf(z); if (GIANTS.includes(n)) { R.last = [0, 15]; continue; }
       const wide = Math.min(1, .5 + n * .025), step = Math.min(24, 12 + n * .5), [lx, ly] = R.last; const x = clamp(clamp((Math.random() - .5) * 34 * wide, lx - step, lx + step), -17, 17), y = clamp(clamp(15 + (Math.random() - .5) * 20 * wide, ly - step, ly + step), 5, 25);
-      if (zone >= 2 && n % 12 === 5) put('z', (x + lx) / 2, (y + ly) / 2, z - GAP / 2); else if (zone >= 1 && !GIANTS.includes(n - 1) && Math.random() < .4 + zone * .05) put('x', (x + lx) / 2, (y + ly) / 2, z - GAP / 2);
+      if (zone >= 2 && n % 12 === 5) put('z', (x + lx) / 2, (y + ly) / 2, z - GAP / 2); else if (n === BUGS || n > BUGS + 1 && !GIANTS.includes(n - 1) && Math.random() < .42 + zone * .07) put('x', n === BUGS ? clamp((x + lx) / 2 + ((x + lx) > 0 ? -9 : 9), -17, 17) : (x + lx) / 2, (y + ly) / 2, z - GAP / 2);
       put('tv', x, y, z); R.last = [x, y];
     }
   }
@@ -119,6 +123,20 @@
     drop(o); if (o.k === 'x') { burst(o.x, o.y, o.z, 14, 1, ['#7a2f9c', '#ffffff']); G.sfx('zap'); if (R.turbo > 0) { R.score++; hud(true); } else oops(); return; }
     R.turbo = 4.5; R.lives = LIVES; R.spinV = TAU; pop('TURBO!'); burst(o.x, o.y, o.z, 24, 1.4, ['#8ab4ff', '#ffffff', '#7ff5ff']); hiss(.5, .25, 4200); tone(200, .7, 'sawtooth', 0, .06, 1500); buzz(35); hud();
   }
+  // The Zevo button: one tap sends a Zevo to the nearest bug ahead. With no bug around it just flies off.
+  const target = () => { let b = null; for (const o of R.O) if (o.k === 'x' && !o.dead && !o.aimed && o.z > R.z + 2 && o.z < R.z + RANGE && (!b || o.z < b.z)) b = o; return b; };
+  function shoot() {
+    if (R.st !== 'fly' || R.dead || R.load > 0) return; const g = T.shots.find(g => !g.q); if (!g) return; const o = target(); if (o) o.aimed = true;
+    R.load = RELOAD; g.q = { o, x: R.x - 3.4, y: R.y + 2.6, z: R.z + 2, t: 0, got: 0 }; g.visible = true; if (R.auto) return; if (R.slowT > 0 && o) R.slowT = .15; tone(520, .16, 'square', 0, .05, 1300); hiss(.14, .13, 3200); buzz(12);
+  }
+  function shotsMove(dt) {
+    R.load = Math.max(0, R.load - dt); for (const g of T.shots) {
+      const q = g.q; if (!q) continue; q.t += dt; if (q.got) { q.got += dt; q.y += 9 * dt; q.z += R.v * dt; if (q.got > .45) { g.q = null; g.visible = false; } continue; }
+      const step = (R.v + 95) * dt, o = q.o && !q.o.dead ? q.o : null; if (!o) { q.z += step; if (q.t > 1) { g.q = null; g.visible = false; } continue; }
+      const left = o.z - q.z, k = left <= step ? 1 : step / left; q.x += (o.x - q.x) * k; q.y += (o.y - q.y) * k; q.z += left * k;
+      if (k === 1) { q.got = .001; drop(o); R.score++; hud(true); burst(o.x, o.y, o.z, 14, 1, ['#7ff5ff', '#ffffff', '#8ab4ff']); if (!R.auto) { G.sfx('zap'); tone(880, .2, 'triangle', .04, .13, 1320); buzz(18); } }
+    }
+  }
   const buzz = ms => { try { navigator.vibrate?.(ms); } catch (e) { } };
   function smashWall() {
     const W = R.W, D = data(), i = W.i; W.hit = true; T.ws.visible = false; for (const p of W.p) { const dx = p.x - R.x, dy = p.y - R.y, d = Math.hypot(dx, dy) + 1; p.vx = dx / d * (18 + Math.random() * 16); p.vy = dy / d * 16 + Math.random() * 14; p.vz = R.v * .6 + Math.random() * 46 * Math.max(.2, 1 - d / 40); } burst(R.x, R.y, W.z, 60, 2); R.shake = 1.2; R.stop = R.auto ? 0 : .12; T.giant.visible = false; R.score += 5; R.lives = LIVES; hud(true); hiss(.9, .4, 700, 0, 'lowpass'); hiss(.5, .2, 3600); [0, 2, 4, 5, 7].forEach((k, n) => tone(note(k), .5, 'triangle', .08 * n, .13)); buzz(60); R.zone = i + 1;
@@ -136,7 +154,8 @@
     if (R.dead) { R.dead += dt; R.vy -= 32 * dt; R.y += R.vy * dt; R.v = damp(R.v, 10, 1, dt); R.z += R.v * dt; if (R.y <= .1) { R.y = .1; if (R.vy < -6) { R.vy *= -.35; R.shake = .7; burst(R.x, .4, R.z, 18, .8); hiss(.2, .2, 260, 0, 'lowpass'); } else { R.vy = 0; finish(); } } return; }
     // The truck follows the ball closely, and stays put when the ball does.
     const k = 1 - Math.exp(-(R.airT < .5 ? 5 : 24) * dt), y0 = R.y; R.x += (R.tx - R.x) * k; R.y += (R.ty - R.y) * k; R.vy = damp(R.vy, (R.y - y0) / dt, 14, dt);
-    R.v = damp(R.v, Math.min(78, 29 + R.z * .0085) + (turbo ? 16 : 0), 2, dt); R.z += R.v * dt;
+    R.v = damp(R.v, Math.min(84, 29 + R.z * .0105) + (turbo ? 16 : 0), 2, dt); R.z += R.v * dt;
+    shotsMove(dt);
     for (const o of R.O) {
       if (o.dead) continue; const dz = o.z - R.z, tv = o.k === 'tv', bug = o.k === 'x'; if (tv && !o.passed && dz < -3) { o.passed = true; oops(); } if (dz < -14) { drop(o); continue; } if (R.dead) break;
       if (bug && zoneOf(o.z) >= 3) o.x = o.x0 + Math.sin(R.airT * 1.8 + o.ph) * 6; if (dz > 40 || dz < -3) continue; const dx = o.x - R.x, dy = o.y - R.y - 1;
@@ -151,6 +170,8 @@
   function view(snap, dt = .016) {
     const t = performance.now() / 1000; for (const o of R.O) { if (o.dead) continue; const far = clamp((152 - (o.z - R.z)) / 25, .01, 1); if (o.k === 'tv') T.tv.set(o.i, o.x, o.y, o.z, 0, Math.sin(t + o.ph) * .15, 0, 1.15 * far); else { const g = o.i; g.position.set(o.x, o.y + Math.sin(t * 3 + o.ph) * .4, o.z); g.scale.setScalar(far); if (g.bug) { g.bug.wl.rotation.y = -Math.sin(t * 40) * .9; g.bug.wr.rotation.y = Math.sin(t * 40) * .9; g.bug.rotation.z = Math.sin(t * 5) * .2; } else g.children[0].rotation.y = Math.PI + Math.sin(t * 1.4) * .35; } } T.tv.done();
     for (let i = 0; i < 260; i++) { const d = T.d[i]; if (d.l <= 0) { if (!d.off) { T.deb.setMatrixAt(i, HIDE); d.off = 1; } continue; } d.off = 0; d.l -= dt; d.vy -= 24 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.y < .2) { d.y = .2; d.vy *= -.4; } d.r += dt * 9; T.deb.setMatrixAt(i, M.compose(P3.set(d.x, d.y, d.z), Q.setFromEuler(E.set(d.r, d.r * .7, 0)), SC.setScalar(d.s * Math.min(1, d.l / d.L * 2)))); } T.deb.instanceMatrix.needsUpdate = true; wallDraw(dt);
+    for (const g of T.shots) if (g.q) { const q = g.q; g.position.set(q.x, q.y, q.z); g.rotation.y = q.t * 9; g.scale.setScalar(q.got ? 1.5 * (1 - q.got / .5) : Math.min(1, .4 + q.t * 6)); }
+    { const z = el$('mjzap'), b = R.st === 'fly' && !R.dead ? target() : null; z.classList.toggle('hot', !!b && R.load <= 0); T.bring.visible = !!b; if (b) { T.bring.position.set(b.x, b.y, b.z - .5); T.bring.scale.setScalar(1 + Math.sin(t * 9) * .1); } z.style.setProperty('--c', (1 - R.load / RELOAD).toFixed(2)); }
     const zc = ZONES[zoneOf(R.z)], k = snap ? 1 : 1 - Math.exp(-2.5 * dt), u = sky.material.uniforms; u.a.value.lerp(C.set(zc[0]), k); u.b.value.lerp(C.set(zc[1]), k); S.fog.color.copy(u.b.value); ground.material.color.lerp(C.set(zc[2]), k); T.hill.material.color.copy(ground.material.color).lerp(u.b.value, .25);
     ground.position.z = R.z; gtex.offset.y = -(R.z / 5) % 1; sky.position.z = R.z;
     T.hz.forEach((h, i) => { while (h.z < R.z - 60) h.z += 60 * 17; while (h.z > R.z + 960) h.z -= 60 * 17; T.hill.setMatrixAt(i, M.compose(P3.set(h.s * h.x, 0, h.z), Q.identity(), SC.set(h.w, h.h, h.w))); }); T.cz.forEach((h, i) => { while (h.z < R.z - 40) h.z += 26 * 40; while (h.z > R.z + 1000) h.z -= 26 * 40; T.cl.setMatrixAt(i, M.makeTranslation(h.x, h.y, h.z)); }); T.hill.instanceMatrix.needsUpdate = T.cl.instanceMatrix.needsUpdate = true;
@@ -169,7 +190,7 @@
   let tvt = 0; function frame(dt) {
     const real = dt; if (R.stop > 0) { R.stop -= dt; dt *= .12; } const lesson = R.st === 'fly' && R.airT > .45 && !data().stick; if (lesson) { R.slow += real; dt *= .16; if (R.moved > 70 || R.slow > 9) { data().stick = true; pop(R.moved > 70 ? 'THAT IS IT!' : 'GO!'); } }
     // The first time he meets a bug or a Zevo, the game slows down for a moment and says what to do.
-    if (R.st === 'fly' && !lesson) { const N = data().met, o = R.slowT <= 0 && R.O.find(o => !o.dead && TIPS[o.k] && !N[o.k] && o.z - R.z < 55); if (o) { N[o.k] = 1; R.slowT = 2; const p = el$('mjtip'); p.textContent = TIPS[o.k][0]; p.style.background = TIPS[o.k][1]; G.speak(TIPS[o.k][0]); } if (R.slowT > 0) { R.slowT -= real; dt *= .25; } } el$('mjtip').classList.toggle('on', R.st === 'fly' && R.slowT > 0);
+    if (R.st === 'fly' && !lesson) { const N = data().met, o = R.slowT <= 0 && R.O.find(o => !o.dead && TIPS[o.k] && !N[TIPS[o.k][2]] && o.z - R.z < 46); if (o) { N[TIPS[o.k][2]] = 1; R.slowT = o.k === 'x' ? 5 : 2; const p = el$('mjtip'); p.textContent = TIPS[o.k][0]; p.style.background = TIPS[o.k][1]; G.speak(TIPS[o.k][0]); } if (R.slowT > 0) { R.slowT -= real; dt *= R.O.some(o => o.k === 'x' && !o.dead && !o.aimed && o.z > R.z && o.z < R.z + 55) ? .12 : .25; } } el$('mjtip').classList.toggle('on', R.st === 'fly' && R.slowT > 0);
     stickMove(real); if (!paused) sim(dt); view(false, dt); tvt += real; if (tvt > .066) { tvt = 0; const ch = G.chan(0); ch.draw(ch.cx, performance.now() / 1000); ch.tex.needsUpdate = true; }
     if (R.st === 'fly' && (R.airT > 6 || R.moved > 160)) el$('mjhint').classList.remove('on');
     music(real); G.R.render(S, cam);
@@ -192,13 +213,13 @@
     tapOn(el$('mjagain'), () => { G.sfx('click'); reset(); R.t = 1; launch(); }); if (D.walls) tapOn(el$('mjride'), () => { D.ride = (D.ride + 1) % (Math.min(D.walls, RIDES.length - 1) + 1); G.persist(); G.sfx('pop'); setRide(); T.yo.pose = 'cheer'; el$('mjride').querySelector('span').textContent = 'Ride: ' + RIDES[D.ride].n; });
   }
   function makeUI() {
-    ui$ = document.createElement('div'); ui$.id = 'mj'; ui$.innerHTML = `<div id="mjpad"></div><button id="mjx" aria-label="Back to the island">${svg('x')}</button><div id="mjhead"><b id="mjd">0</b><div id="mjcells"><i></i><i></i><i></i></div></div><div id="mjpop"></div><div id="mjstick"><div id="mjhint"><b>Hold the ball and slide it</b></div><div class="mjline"></div><div id="mjmark">${svg('tv')}</div><div id="mjball"></div></div><div id="mjtip"></div><div id="mjaim"><h2>SIGNAL SMASH</h2><p>Smash every TV</p><button id="mjgo">Play</button><small id="mjbest"></small></div><div id="mjend"></div>`; document.body.append(ui$);
+    ui$ = document.createElement('div'); ui$.id = 'mj'; ui$.innerHTML = `<div id="mjpad"></div><button id="mjx" aria-label="Back to the island">${svg('x')}</button><div id="mjhead"><b id="mjd">0</b><div id="mjcells"><i></i><i></i><i></i></div></div><div id="mjpop"></div><div id="mjstick"><div id="mjhint"><b>Hold the ball and slide it</b></div><div class="mjline"></div><div id="mjmark">${svg('tv')}</div><div id="mjball"></div></div><button id="mjzap" aria-label="Shoot a Zevo">${svg('zap')}</button><div id="mjtip"></div><div id="mjaim"><h2>SIGNAL SMASH</h2><p>Smash every TV</p><button id="mjgo">Play</button><small id="mjbest"></small></div><div id="mjend"></div>`; document.body.append(ui$);
     // Only the stick steers. Touching the rest of the screen does nothing.
     const pad = el$('mjstick'), at = e => { const b = pad.getBoundingClientRect(); stick.fx = e.clientX - b.left - b.width / 2; stick.fy = e.clientY - b.top - b.height / 2; };
     pad.addEventListener('pointerdown', e => { e.preventDefault(); if (stick.id !== null) return; G.audioOn(); at(e); stick.id = e.pointerId; stick.ox = stick.fx - stick.x; stick.oy = stick.fy - stick.y; stick.far = Math.hypot(stick.ox, stick.oy) > 58; pad.classList.add('held'); try { pad.setPointerCapture(e.pointerId); } catch (x) { } }); // grabbing the ball never makes it jump; touching elsewhere on the pad slides it over
     pad.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; const x = stick.x, y = stick.y; at(e); stickMove(); if (R.st === 'fly') R.moved += Math.hypot(stick.x - x, stick.y - y); });
     const up = e => { if (e.pointerId === stick.id) { stick.id = null; pad.classList.remove('held'); } }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, up); addEventListener('resize', () => { if (G.arcade) { stick.x = stick.y = 0; stick.id = null; pad.classList.remove('held'); stickSize(); } });
-    tapOn(el$('mjgo'), launch, true); tapOn(el$('mjx'), leave); const K = {}, KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 's' }; const key = (e, d) => { const k = KEY[e.code]; if (!G.arcade || !k) return; e.preventDefault(); e.stopPropagation(); if (d && !e.repeat && R.st === 'aim') { if (k === 's') launch(); return; } K[k] = d; }; addEventListener('keydown', e => key(e, true), true); addEventListener('keyup', e => key(e, false), true); setInterval(() => { if (!G.arcade || R.st !== 'fly') return; const x = (K.l ? 1 : 0) - (K.r ? 1 : 0), y = (K.u ? 1 : 0) - (K.d ? 1 : 0); if (x || y) { R.moved += 3; stick.x = clamp(stick.x - x * 5, -SIDE * stick.px, SIDE * stick.px); stick.y = clamp(stick.y - y * 5, -(HIGH - LOW) / 2 * stick.px, (HIGH - LOW) / 2 * stick.px); } }, 16);
+    tapOn(el$('mjgo'), launch, true); tapOn(el$('mjzap'), shoot, true); tapOn(el$('mjx'), leave); const K = {}, KEY = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 's' }; const key = (e, d) => { const k = KEY[e.code]; if (!G.arcade || !k) return; e.preventDefault(); e.stopPropagation(); if (d && !e.repeat && R.st === 'aim') { if (k === 's') launch(); return; } if (k === 's' && d && !e.repeat) shoot(); K[k] = d; }; addEventListener('keydown', e => key(e, true), true); addEventListener('keyup', e => key(e, false), true); setInterval(() => { if (!G.arcade || R.st !== 'fly') return; const x = (K.l ? 1 : 0) - (K.r ? 1 : 0), y = (K.u ? 1 : 0) - (K.d ? 1 : 0); if (x || y) { R.moved += 3; stick.x = clamp(stick.x - x * 5, -SIDE * stick.px, SIDE * stick.px); stick.y = clamp(stick.y - y * 5, -(HIGH - LOW) / 2 * stick.px, (HIGH - LOW) / 2 * stick.px); } }, 16);
   }
 
   // ---------- Going in and out ----------
@@ -219,6 +240,6 @@
 
   // For tuning: plays by itself, without drawing. skill 0 to 1.
   // It aims like a person: it needs a moment to see each new thing, its finger has a top speed, and it is a little off.
-  G.smashBot = (skill, runs = 1) => { const out = [], dt = 1 / 60; for (let r = 0; r < runs; r++) { reset(); R.auto = true; R.t = 1; launch(); let n = 0, cur = null, seen = 0; while (R.st !== 'end' && n++ < 60 * 200) { const L = R.O.filter(o => !o.dead && !o.passed && o.z > R.z + 1), o = L.find(o => o.k !== 'x'), b = L.find(o => o.k === 'x' && o.z < R.z + 30); if (o !== cur) { cur = o; seen = 0; } seen += dt; for (const q of [o, b]) if (q && q.e == null) { q.e = (Math.random() - .5) * (1 - skill) * 14; q.f = (Math.random() - .5) * (1 - skill) * 12; q.see = Math.random() < .4 + skill * .6; } if (o && seen > .5 - skill * .3) { let x = o.x + o.e; if (b && b.see && Math.abs(b.x - R.x) < 6 && Math.abs(b.y - R.y - 1) < 5) x = b.x + (o.x < b.x ? -7 : 7); const m = (18 + skill * 34) * dt; R.tx += clamp(x - R.tx, -m, m); R.ty += clamp(o.y - 1 + o.f - R.ty, -m, m); } sim(dt); if (R.W.hit) wallDraw(dt); } out.push(R.score + '/' + Math.round(R.airT) + 's'); } return out; };
+  G.smashBot = (skill, runs = 1) => { const out = [], dt = 1 / 60; for (let r = 0; r < runs; r++) { reset(); R.auto = true; R.t = 1; launch(); let n = 0, cur = null, seen = 0; while (R.st !== 'end' && n++ < 60 * 200) { const L = R.O.filter(o => !o.dead && !o.passed && o.z > R.z + 1), o = L.find(o => o.k !== 'x'), b = L.find(o => o.k === 'x' && o.z < R.z + 30); if (o !== cur) { cur = o; seen = 0; } seen += dt; for (const q of [o, b]) if (q && q.e == null) { q.e = (Math.random() - .5) * (1 - skill) * 14; q.f = (Math.random() - .5) * (1 - skill) * 12; q.see = Math.random() < .4 + skill * .6; } if (o && seen > .5 - skill * .3) { let x = o.x + o.e; if (b && b.see && Math.abs(b.x - R.x) < 6 && Math.abs(b.y - R.y - 1) < 5) x = b.x + (o.x < b.x ? -7 : 7); if (b && b.see && b.z < R.z + 24) shoot(); const m = (18 + skill * 34) * dt; R.tx += clamp(x - R.tx, -m, m); R.ty += clamp(o.y - 1 + o.f - R.ty, -m, m); } sim(dt); if (R.W.hit) wallDraw(dt); } out.push(R.score + '/' + Math.round(R.airT) + 's'); } return out; };
   G.smashState = () => R; G.smashNew = reset;
 })();
