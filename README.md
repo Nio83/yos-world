@@ -1,42 +1,29 @@
-# Yo's World website
+# Yo Signal
 
-The game lives in a Claude artifact, where Reece changes it by asking Claude.
-This repository is the copy that runs on its own website, so it opens on the
-iPhone Home Screen as a full-screen app with no Claude bar on top.
+A blocky open world game for phones. Yo falls through his TV onto Home Isle, where the Big Screen has lost its signal and the colors are fading. He helps the people of the island, earns gifts for his own world, and brings the signal back.
 
-Live site: https://nio83.github.io/yos-world/
+- Play: open `index.html` from any web host. There is no build step.
+- The old game is kept, complete, in [`old-world/`](old-world/).
+
+## Changing the lessons
+
+Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, shop sentences, and what each level asks for. Grown-ups can also add their own steps and questions inside the game: Menu, Grown-ups, Lesson maker.
 
 ## Files
 
-- `source/artifact.html`: an exact copy of the Claude artifact's page.
-- `scripts/build.py`: makes `index.html` from it. It adds the Home Screen app
-  pieces (icon, full screen, no browser bars) and rewords four lines of the
-  guide. The game code is not changed.
-- `index.html`: the page the website serves. Don't edit it by hand.
-- `manifest.webmanifest`, `icons/`: the app name and icon.
-- `scripts/make_icons.py`: redraws the icon.
-- `assets/ferrari.glb`: the Ferrari 458 model used in the game.
-- `vendor/`: the local Three.js loaders and Draco decoder for that model.
+| File | What it holds |
+| --- | --- |
+| `js/lessons.js` | Quests and lesson content |
+| `js/quests.js` | How quests play, and how difficulty adjusts |
+| `js/gifts.js` | The gifts and how they are placed |
+| `js/story.js` | The people, the intro, the ending |
+| `js/world.js` | The island, sky, water and plants |
+| `js/models.js` | People, cars, TVs and the house |
+| `js/player.js` | Touch controls and camera |
+| `js/ui.js`, `css/style.css` | Buttons, cards and menus |
+| `js/audio.js` | Sound, music and voice |
+| `js/main.js` | Saving and the game loop |
 
-## Updating the website after a change in Claude
+Progress is saved in the browser under `yo-signal-v1`.
 
-Ask Claude (in a Claude Code thread that has this repository):
-"Put the latest Yo's World artifact on the website."
-
-What Claude does:
-
-1. Saves the artifact's page (https://claude.ai/artifact/3cRU7Hpy83yVDEJKtGrGKY,
-   slug 15246349-0627-4f8f-94dc-3610fc0615c7) as a file with the artifacts
-   `read_file` tool using `paths: ["index.html"]`, and copies that file over
-   `source/artifact.html`. Don't retype it.
-2. Runs `python3 scripts/build.py` and checks it printed no WARNING lines.
-3. Commits and pushes to `main`. GitHub Pages republishes in a minute or two.
-
-On the phone, close the Yo's World app fully (swipe it away) and reopen it to
-get the new version.
-
-## Saved progress
-
-The game saves on the phone, per web address and per app. The website, the
-Home Screen app and the Claude artifact each keep their own save, so progress
-made in one does not show in the others.
+three.js is MIT licensed and loads from jsDelivr. Credits for the old game's car model are in `old-world/`.
