@@ -95,7 +95,7 @@ function updatePlayer(dt) {
     if (water != null && p.y < water - .9 && P.vy < 0) { if (wasAir && P.vy < -3) { G.sfx('splash'); G.puff(p.x, water + .1, p.z, 0xffffff, 16); } }
   }
   w.pose = G.pose || (P.swim ? 'swim' : P.glide ? 'glide' : !P.ground && G.t - (P.jumpT || 0) < 3 && p.y - fl > .25 ? 'air' : P.sp > .3 ? 'run' : 'idle'); w.sp = P.sp;
-  if (w.pose === 'run') { const st = Math.floor(w.ph / Math.PI); if (st !== P.step) { P.step = st; G.sfx('step'); G.onStep?.(p, fl, st & 1); } }
+  if (w.pose === 'run') { const st = Math.floor(w.ph / Math.PI); if (st !== P.step) { P.step = st; G.sfx('step', G.groundKind(p, fl)); G.onStep?.(p, fl, st & 1); } }
   // Swimming: float high enough that his whole face stays out of the water.
   P.float = damp(P.float || 0, P.swim ? .78 : 0, P.swim ? 7 : 12, dt); w.g.position.copy(p); w.g.position.y += P.float; w.g.rotation.set(0, P.yaw, 0); G.animPerson(w, dt); G.afterPose?.(P, w); P.glider.visible = P.glide; if (P.glide) { P.glider.position.set(p.x, p.y + 2.35, p.z); P.glider.rotation.set(.1, P.yaw, Math.sin(G.t * 2) * .05, 'YXZ'); }
   P.blob.visible = !P.swim; P.blob.position.set(p.x, fl + .06, p.z); const bs = clamp(1 - (p.y - fl) * .06, .3, 1); P.blob.scale.set(bs, bs, 1);
