@@ -166,7 +166,7 @@
     if (R.p.kind === 'count') { const n = R.O.find(o => o.k === 'num' && !o.dead && !o.q.done && o.z > R.z - 2); if (n && n.q !== R.q && n.z - R.z < 178) { R.q = n.q; askShow(); if (!R.auto) G.speak(`${n.q.a} times ${n.q.b}`); } }
     if (R.O.length > 30 && R.O[0].dead) R.O = R.O.filter(o => !o.dead); if (R.z > R.len) { R.st = 'land'; R.t = 0; if (!R.auto) { ui$.classList.remove('fly'); el$('hopask').classList.remove('on'); el$('hophint').classList.remove('on'); T.yo.pose = 'sit'; pop('LANDING!'); G.sfx('glide'); } }
   }
-  function askShow() { if (R.auto || !R.q) return; const q = R.q, e = el$('hopask'); e.innerHTML = q.done ? `${q.a} × ${q.b} = <b class="${q.right ? 'ok' : ''}">${q.ok}</b>` : `${q.a} × ${q.b} = <b>?</b>`; e.classList.add('on'); }
+  function askShow() { G.voicePre('math'); if (R.auto || !R.q) return; const q = R.q, e = el$('hopask'); e.innerHTML = q.done ? `${q.a} × ${q.b} = <b class="${q.right ? 'ok' : ''}">${q.ok}</b>` : `${q.a} × ${q.b} = <b>?</b>`; e.classList.add('on'); }
 
   // ---------- Drawing ----------
   function burst(x, y, z, n, pw = 1, cols = COLS) { for (let i = 0; i < n; i++) { const d = T.b[T.bi], a = Math.random() * TAU, s = (4 + Math.random() * 11) * pw; d.l = d.L = .5 + Math.random() * .5; d.x = x; d.y = y; d.z = z; d.vx = Math.cos(a) * s; d.vy = Math.sin(a) * s; d.vz = R.v * (.6 + Math.random() * .5); d.s = .6 + Math.random() * .7; T.bits.setColorAt(T.bi, C.set(pick(cols))); T.bi = (T.bi + 1) % 200; } T.bits.instanceColor.needsUpdate = true; }
@@ -214,6 +214,7 @@
   const orb = p => `background:radial-gradient(circle at 34% 30%, #fff 0, ${p.c[0]} 26%, ${p.c[1]} 78%)`, starRow = n => [0, 1, 2].map(i => `<b class="${i < n ? 'on' : ''}">★</b>`).join('');
   const open = i => i === 0 || data().stars[i - 1] > 0;
   function map() {
+    G.voicePre('space');
     const D = data(); let nx = PLANETS.findIndex((p, i) => open(i) && !D.stars[i]); R.st = 'map'; if (nx < 0) nx = 99; ui$.classList.remove('fly'); for (const k of ['hopend', 'hopask', 'hopquiz', 'hoptip', 'hophint', 'hoppop']) el$(k).classList.remove('on'); const e = el$('hopmap');
     e.innerHTML = `<div class="hoptop"><h2>STAR HOP</h2><span class="ybn">${COIN}${G.save.bucks || 0}</span></div><p>${nx === 99 ? 'You did them all! Fly any one again.' : 'Pick a planet'}</p><div class="hopgrid">${PLANETS.map((p, i) => open(i) ? `<button data-i="${i}" class="${i === nx ? 'next' : ''}"><i style="${orb(p)}"></i><span>${p.n}</span><em>${starRow(D.stars[i] || 0)}</em></button>` : `<div class="shut"><i></i><span>?</span><em>&nbsp;</em></div>`).join('')}</div>`;
     e.querySelectorAll('button').forEach(b => tapOn(b, () => { G.sfx('click'); reset(+b.dataset.i); })); e.classList.add('on');

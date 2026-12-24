@@ -33,7 +33,7 @@ G.askErrand = async o => {
   const [a, b] = E.want; await G.say(o.n, `Can you help me, Yo? I lost my ${a.c[0]} ${a.name}.`); await G.say(o.n, b ? `It is ${a.q.say}. I need my ${b.c[0]} ${b.name} too. It is ${b.q.say}.` : `It is ${a.q.say}. Can you bring it to me?`, { btn: 'I will help' }); E.st = 'find'; E.i = 0; G.setGoal(); if (lv === 1) G.showWay();
 };
 // The card at the top of the screen while helping.
-G.errandGoal = () => { const E = G.errand; if (!E || E.st !== 'find') return null; const w = E.want[E.i]; if (E.held) { const h = E.who.p.g.position; return { x: h.x, z: h.z, text: `Bring the ${E.held.c[0]} ${E.held.name} to ${E.who.n}`, icon: '🎒' }; } return { x: w.q.x, z: w.q.z, text: `Find the ${w.c[0]} ${w.name} ${w.q.say}`, icon: '🔎' }; };
+G.errandGoal = () => { const E = G.errand; if (!E || E.st !== 'find') return null; const w = E.want[E.i]; if (E.held) { const h = E.who.p.g.position; return { x: h.x, z: h.z, text: `Bring the ${E.held.c[0]} ${E.held.name} to ${E.who.n}`, say: `Now take it to ${E.who.n}.`, icon: '🎒' }; } return { x: w.q.x, z: w.q.z, text: `Find the ${w.c[0]} ${w.name} ${w.q.say}`, say: `Find the ${w.c[0]} ${w.name}. It is ${w.q.say}.`, icon: '🔎' }; };
 function takeThing(t) {
   const E = G.errand; if (!t) return; const w = E.want[E.i]; if (t !== w) { E.miss++; G.sfx('wrong'); G.say('Blip', t.k !== w.k ? `Good find! But first we need the ${w.c[0]} ${w.name}.` : `That one is ${t.c[0]}. ${E.who.n} asked for the ${w.c[0]} one.`, { quick: true, face: 'happy' }); return; }
   E.held = t; t.m.scale.setScalar(.65); E.items.splice(E.items.indexOf(t), 1); G.sfx('place'); G.puff(t.x, t.y + .5, t.z, 0xffffff, 10); G.setGoal(); G.say('Blip', `You found it! Now take it to ${E.who.n}.`, { quick: true, face: 'joy' }); G.ui.refresh();

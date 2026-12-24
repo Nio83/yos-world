@@ -22,7 +22,7 @@ const TINY = [['a tiny tower', b => { for (let i = 0; i < 5; i++) b.rbox(.2, .1,
 
 G.highFive = async o => { const g = o.p.g; G.P.yaw = Math.atan2(g.position.x - G.P.pos.x, g.position.z - G.P.pos.z); g.rotation.y = G.P.yaw + Math.PI; G.pose = 'five'; o.five = G.t + 1; await wait(.35); const a = G.P.pos, b = g.position; hiss(.07, .35, 1500); G.puff((a.x + b.x) / 2, a.y + 2, (a.z + b.z) / 2, [0xffe23d, 0xffffff], 16, { s: 4 }); await wait(.6); if (G.pose === 'five') G.pose = null; };
 
-const echoSay = (t, v) => { const S = G.save.set; if (!S.voice || !S.sound || !('speechSynthesis' in window)) return; try { const u = new SpeechSynthesisUtterance(t); if (autoV) u.voice = G.voices.find(x => x.name === S.vname) || autoV; u.volume = v; u.rate = .9; speechSynthesis.speak(u); } catch (e) { } };
+const echoSay = async (t, v) => { const S = G.save.set; if (!S.voice || !S.sound || S.vname === '' && await playLine(t, v, false)) return; if (!S.voice || !S.sound || !('speechSynthesis' in window)) return; try { const u = new SpeechSynthesisUtterance(t); if (autoV) u.voice = G.voices.find(x => x.name === S.vname) || autoV; u.volume = v; u.rate = .9; speechSynthesis.speak(u); } catch (e) { } };
 
 G.initSpots = () => {
   const S = G.save, I = G.island, T = G.things, spot = (x, z, r0) => spotNear(x, z, r0) || { x, z, y: heightAt(x, z) };

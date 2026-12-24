@@ -39,6 +39,16 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/audio.js` | Sound, music and voice |
 | `js/main.js` | Saving and the game loop |
 
+## The narrator's voice
+
+Every line is recorded ahead of time in `voice/`, one sentence at a time, with the "Heart" voice of [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (Apache 2.0). A sentence with no recording, such as a question a grown-up wrote in the Lesson maker, is read by the phone's own voice.
+
+After changing or adding a line:
+
+1. `node tools/voice/collect.js` writes the list of sentences (`voice/script.json`). Sentences with a changing word in them are listed in `tools/voice/lines.js`.
+2. `python tools/voice/record.py MODEL VOICES CLIPS` records the new ones and packs them.
+3. `python tools/voice/check.py WHISPER` listens to the clips and lists any that sound wrong.
+
 Progress is saved in the browser under `yo-signal-v1`.
 
 three.js 0.170 is MIT licensed and kept in `vendor/`. The red Ferrari is a lighter copy of the 458 Italia model by vicent091036 that ships with the three.js car example.
