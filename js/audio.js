@@ -41,9 +41,10 @@ if ('speechSynthesis' in window) { loadV(); speechSynthesis.addEventListener?.('
 // Lines are kept as single sentences. A sentence that was never recorded (like a grown-up's own question) is read by the phone's voice.
 G.sentences = t => (t.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g) || []).map(s => s.trim()).filter(Boolean);
 G.lineKey = s => s.toLowerCase().replace(/[“”"'’]/g, '').replace(/[.!]+$/, '').replace(/\s+/g, ' ').trim();
+// no-cache: ask the server each time whether the file changed, so the list and the recordings always match.
 const VO = { at: null, packs: {}, src: [], n: 0 };
-const packLoad = p => VO.packs[p] || (VO.packs[p] = fetch(`voice/${p}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete VO.packs[p]; return null; }));
-VO.ready = fetch('voice/lines.json').then(r => r.json()).then(j => { VO.at = {}; for (const p in j) { let o = 0; for (const [k, n] of j[p]) { VO.at[k] = [p, o, n]; o += n; } } G.voicePre('common', G.save?.met ? 'friends' : 'story'); }).catch(() => { });
+const packLoad = p => VO.packs[p] || (VO.packs[p] = fetch(`voice/${p}.mp3`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { delete VO.packs[p]; return null; }));
+VO.ready = fetch('voice/lines.json', { cache: 'no-cache' }).then(r => r.json()).then(j => { VO.at = {}; for (const p in j) { let o = 0; for (const [k, n] of j[p]) { VO.at[k] = [p, o, n]; o += n; } } G.voicePre('common', G.save?.met ? 'friends' : 'story'); }).catch(() => { });
 // Fetch a group of lines before they are needed.
 G.voicePre = (...g) => { if (VO.at) for (const p of new Set(Object.values(VO.at).map(a => a[0]))) if (g.some(n => p.replace(/-\d+$/, '') === n)) packLoad(p); };
 const findLines = text => { if (!VO.at) return null; const out = []; for (const s of G.sentences(text)) { const a = VO.at[G.lineKey(s)]; if (a) { out.push([a, .16]); continue; } const c = s.split(/,\s*/), L = c.map((x, i) => VO.at[G.lineKey(x) + (i < c.length - 1 ? ',' : '')]); if (c.length < 2 || L.some(x => !x)) return null; L.forEach((x, i) => out.push([x, i < L.length - 1 ? .05 : .16])); } return out.length ? out : null; };
