@@ -15,7 +15,8 @@ const N = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5]
 // Footsteps. Phone speakers can't play very low sounds, so each step sits higher up, where a phone is loud. Every ground sounds different.
 const STEPS = { grass: [.09, .3, 1500, .7], road: [.05, .3, 1100, 1], sand: [.12, .26, 1000, .5], snow: [.11, .3, 2700, .8], rock: [.045, .34, 1900, 1.2], wood: [.04, .22, 900, 1.2], water: [.16, .3, 1300, .6] };
 let stepN = 0;
-function footstep(k = 'grass') { const [d, v, f, q] = STEPS[k], m = (++stepN & 1 ? 1 : .9) * (.92 + Math.random() * .16); hiss(d, v * (.85 + Math.random() * .3), f * m, 0, 'bandpass', q); if (k === 'snow') hiss(.05, v * .6, 3400 * m, .045); if (k === 'wood') tone(330 * m, .07, 'triangle', 0, .12, 210); else if (k === 'road' || k === 'rock') tone(420 * m, .04, 'triangle', 0, .05, 260); }
+const STEPVOL = .35; // all footsteps, louder or softer
+function footstep(k = 'grass') { const [d, v0, f, q] = STEPS[k], v = v0 * STEPVOL, m = (++stepN & 1 ? 1 : .9) * (.92 + Math.random() * .16); hiss(d, v * (.85 + Math.random() * .3), f * m, 0, 'bandpass', q); if (k === 'snow') hiss(.05, v * .6, 3400 * m, .045); if (k === 'wood') tone(330 * m, .07, 'triangle', 0, .12 * STEPVOL, 210); else if (k === 'road' || k === 'rock') tone(420 * m, .04, 'triangle', 0, .05 * STEPVOL, 260); }
 // What he is standing on. fl = the height of his feet; higher than the ground means a floor, a deck or something he built.
 G.groundKind = (p, fl) => { if (G.inZone) return 'wood'; const h = heightAt(p.x, p.z); if (Math.abs(fl - h) > .05) return 'wood'; if (h < .35 || waterAt(p.x, p.z) > h) return 'water'; if (roadDist(p.x, p.z) < ROADW + .5) return 'road'; if (h > 24) return 'snow'; const r = G.regionAt(p.x, p.z); return h < 1.7 || r === 1 ? 'sand' : r === 2 ? 'rock' : 'grass'; };
 G.sfx = (n, a) => { try { if (ac && ac.state === 'running') SFX[n]?.(a); } catch (e) { } };
