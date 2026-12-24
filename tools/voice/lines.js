@@ -1,0 +1,31 @@
+// Every line the game can say, in groups. Runs inside the game's page (see README, "The narrator's voice").
+// A line that is missing here is not lost: the game reads it with the phone's own voice.
+window.voiceLines = () => {
+  const L = {}, add = (g, ...t) => { (L[g] = L[g] || []).push(...t.flat(9).filter(Boolean)); }, gifts = Object.values(GIFTS), folk = Object.keys(FOLK), up = s => s[0].toUpperCase() + s.slice(1), lit = (g, files) => files.forEach(f => add(g, window.voiceSrc[f]));
+  // Plain sentences written straight into the code.
+  lit('common', ['ui', 'build', 'main', 'home', 'moves', 'details', 'fun', 'friends', 'explore', 'rings', 'spots', 'weather', 'shop', 'hints']); lit('story', ['story']); lit('pond', ['deep']); lit('quests', ['quests', 'fun']); lit('space', ['space']);
+  // Quests and lessons
+  add('common', PRAISE, RETRY, 'There it is!', QUESTS.map(q => q.call)); add('quests', QUESTS.map(q => [q.how, q.thanks]), 'This is the big one. Use everything you know!', 'This is it! One last push, and the signal comes back!', 'I have some questions just for you!');
+  const P = PADS.map(p => `${p[1]} ${p[0]}`); add('q-signal', P.map(p => [`Tap the ${p}.`, `Tap the ${p},`, `then the ${p},`, `then the ${p}.`, `Then tap the ${p}.`, `Then tap the ${p},`, `Before you tap the ${p},`, `Next is the ${p}.`]));
+  add('q-truck', ROUTINES.map(r => [r.name + '.', r.steps.map(s => `You did "${s[1]}".`)]), 'What comes first?', 'What comes last?', 'What comes next?', 'What is next?', 'One card does not belong.');
+  add('q-rescue', RESCUES.map(r => [r.line, r.say]), ['Tilly', 'Finn'].map(n => [`How does ${n} feel?`, `Look at ${n}'s face.`, `What would a good friend do for ${n}?`]), 'What could you do?');
+  add('q-talk', TALKS.map(t => [t.line, t.note, t.tip || `${t.who} said: ${t.line}`, t.right, t.back]), folk.map(n => `That does not match what ${n} said.`));
+  add('q-dive', USES.map(u => [u.ask, u.tip, u.not.map(n => n[1] + '?')]), 'That is not what it is for.');
+  const C = COLORS.map(c => c[0]); add('q-shop', 'Excuse me.', SHOP.map(([, a, b]) => [`I want a ${a}.`, C.map(c => [`I want a ${c} ${a}.`, `Can I have a ${c} ${a}?`, NUMBERS.slice(2).map(n => `Can I please have ${n} ${c} ${b}?`)])]));
+  add('q-road', 'Cross the street again.', 'Gus is across the street.', 'What do you do first?', 'Feet stop.', 'Eyes look.', 'Stop first.', 'Then look.', 'Is it safe to cross?', 'Look at the road.', 'Is a car moving?', 'Nothing is moving on the road.', 'Look at the sign.', 'No cars are moving.', 'It is safe.', 'A car is coming.', 'Wait for it.', 'The sign says wait.');
+  // Friends, errands and goals
+  const spots = G.errandSpots.map(s => s.say), things = ERRANDS.map(e => e[1]);
+  add('friends', C.map(c => [`That one is ${c}.`, folk.map(n => `${n} asked for the ${c} one.`), things.map(t => [`I lost my ${c} ${t}.`, `I need my ${c} ${t}.`, `I need my ${c} ${t} too.`, `Now I need my ${c} ${t}.`, `But first we need the ${c} ${t}.`, `My ${c} ${t}!`, `Find the ${c} ${t}.`, folk.map(n => `${n} needs the ${c} ${t}.`)])]), things.map(t => `My ${t}!`), spots.map(s => `It is ${s}.`), folk.map(n => [`Now take it to ${n}.`, `Help ${n}.`, `${n} needs your help.`, `${n} is calling.`, FOLK[n].lines, FOLK[n].sad]), 'Can you bring it to me?', 'Good find!', 'You found it!', 'Welcome back, Yo!', 'Go to the Big Screen.', 'Pick any quest.', 'Finish the last quest.', 'Put your gift in your world.');
+  // Gifts and the shop
+  add('gifts', gifts.map(g => [`${g.name}.`, `You got a ${g.name}!`, `You got a gift: ${g.name}!`, g.tier > 0 && `It is a gift: ${g.name}!`, g.say]), ['flag', 'bench', 'lights', 'fire', 'trampoline', 'tree', 'fountain'].map(k => `They turned into a gift: ${GIFTS[k].name}!`), 'I want you to have this.', 'You need more Yo Bucks.', 'It is yours!', 'You earned it.', WISHES);
+  add('gifts', gifts.filter(g => g.car).map(g => `Your ${g.name} is so shiny!`));
+  // Things around the island
+  add('island', LETTERS.map(l => l[1]), TINY.map(t => `You built ${t[0]}!`), CHANNELS.map(c => c.name + '.'), REGIONS.map(r => r.name), ['Your house', 'The Big Screen', 'The pond'], BUGS.map((b, i) => [`${b.n}.`, `${i + 1} of ${BUGS.length}.`]), Array.from({ length: 40 }, (_, i) => `You caught ${i + 1}.`), 'New bug!', 'And a gift: a Bug Jar!', 'You found them all!', 'Here is a Golden Zevo!', FISH.map(f => f.n + '!'), [8, 16, 24, 32, 40].map(n => `${n} sparks!`), COURSES.map(c => [`You finished the ${c.name}!`, `You finished the ${c.name} again!`]), 'Nice flying.', 'Hello!', 'Yo!', 'No Signal!', 'Woo hoo!', 'Brrr!', 'You are the coolest!', 'I love warm hugs.', 'Not too warm!', 'Breathe in', 'Breathe out', '3', '2', '1');
+  add('pond', SEA.map(s => [s.n + '.', s.fact]), '5 pearls!', '12 pearls!');
+  // Animal facts and hints
+  const T = Object.values(LANDPALS); add('hints', T.map(a => a.facts), 'Here is a hint.', [...QUESTS, { id: 'final', title: 'Yo Signal' }].map(q => [`${q.title} can be tricky.`, `Try ${q.title}.`, QTIPS[q.id]]), G.HOPS.map(p => [`In Star Hop, fly to ${p.n}.`, `Fly to ${p.n}.`]), Object.values(HTIPS), COURSES.map(c => [`Try the ${c.name}.`, `Fly the ${c.name}.`]), Array.from({ length: 8 }, (_, i) => `You need ${i + 1} more ${i ? 'sparks' : 'spark'} for a gift.`), Array.from({ length: 5 }, (_, i) => `The sand castle on the beach needs ${i + 1} more ${i ? 'scoops' : 'scoop'} of sand.`), 'Can you finish it?', BUGS.map(b => [`The ${b.n} ${b.night ? 'only comes out at night' : 'is very rare'}.`, `You do not have a ${b.n} yet.`, `Find a ${b.n}.`]), REGIONS.map(r => `Take your Zevo to ${r.name}.`), 'Take your Zevo for a walk.', SEA.map(s => [`You have not met the ${s.n} yet.`, `Look here: ${s.where[0].toLowerCase()}${s.where.slice(1)}.`, `Meet the ${s.n}.`]), window.voiceSrc.goals.map(g => g + '.'));
+  // Star Hop and multiplication
+  const n = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; for (const a of n) for (const b of n) add('math', `${a} times ${b}`, `What is ${a} times ${b}?`, `${a} times ${b} is ${a * b}.`, `${a} rows of ${b}.`);
+  // Cut into sentences, once each.
+  const seen = new Set(), out = {}; for (const g in L) { out[g] = []; for (const t of L[g]) for (const s of g === 'q-signal' ? [t] : G.sentences(t)) { const k = G.lineKey(s); if (k && !seen.has(k)) { seen.add(k); out[g].push([k, s]); } } } return out;
+};

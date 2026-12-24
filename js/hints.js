@@ -48,7 +48,7 @@ function hintList() {
   if ((S.spots.sand || 0) < 5) add('sand', 1.5, `The sand castle on the beach needs ${5 - (S.spots.sand || 0)} more ${S.spots.sand === 4 ? 'scoop' : 'scoops'} of sand. Can you finish it?`, { ...at(G.sandAt), goal: 'Build the sand castle', icon: '🏖️' });
   if ((S.spots.snow || 0) < 4) add('snow', 1.5, 'There is a snowman to build up on the peak. Start with the biggest ball!', { ...at(G.snowAt), goal: 'Build the snowman', icon: '⛄' });
   if (!S.spots.dived && G.diveAt) add('dive', 3, 'There is a whole world under the pond! Go to the diving board, and jump in.', { ...at(G.diveAt), goal: 'Dive in the pond', icon: '🤿' });
-  if ((S.bucks || 0) >= 100) add('shop', 1.5, `You have ${S.bucks} Yo Bucks. The Yo Shop has something for you!`, { ...at(G.shopAt), goal: 'Visit the Yo Shop', icon: '🛍️' });
+  if ((S.bucks || 0) >= 100) add('shop', 1.5, 'You have lots of Yo Bucks. The Yo Shop has something for you!', { ...at(G.shopAt), goal: 'Visit the Yo Shop', icon: '🛍️' });
   // Under the pond. The deep part needs scuba gear or the submarine.
   if (S.spots.dived) {
     const far = hasScuba() || !!G.deep?.veh?.sub, can = z => far || z > -24, sadd = (id, w, text, x, z, o) => { if (can(z)) add(id, w, text, { deep: true, x: DX + x, z, ...o }); };

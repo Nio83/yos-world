@@ -22,7 +22,7 @@ G.openQuests = () => { const next = G.nextMain(), L = []; MAIN.forEach(q => L.pu
 G.setGoal = () => {
   G.drawPics?.();
   const S = G.save; if (!S.met) { G.goal = null; G.ui.goal(null); return; } const n = G.nextMain(); if (G.deep) { G.deepGoal(); return; } if (G.inZone) { G.goal = null; G.ui.goal(n ? `Help ${n.who}` : S.win ? (G.callFrom() ? `Help ${G.callFrom().who}` : 'Pick any quest') : 'Finish the last quest', '🆘'); return; }
-  if (S.bag.length && !S.placedOnce) { G.goal = null; G.ui.goal('Put your gift in your world', '🎁'); return; } const er = G.errandGoal?.(); if (er) { G.goal = er; G.ui.goal(er.text, er.icon); return; } if (n || !S.win) { G.goal = { x: 0, z: -14 }; G.ui.goal(n ? `Help ${n.who}. Go to the Big Screen` : 'Go to the Big Screen', n ? '🆘' : '📡'); } else { const c = G.callFrom(); G.goal = c ? { x: 0, z: -14 } : null; G.ui.goal(c ? `${c.who} is calling. Go to the Big Screen` : null, '📞'); }
+  if (S.bag.length && !S.placedOnce) { G.goal = null; G.ui.goal('Put your gift in your world', '🎁'); return; } const er = G.errandGoal?.(); if (er) { G.goal = er; G.ui.goal(er.text, er.icon, er.say); return; } if (n || !S.win) { G.goal = { x: 0, z: -14 }; G.ui.goal(n ? `Help ${n.who}. Go to the Big Screen` : 'Go to the Big Screen', n ? '🆘' : '📡'); } else { const c = G.callFrom(); G.goal = c ? { x: 0, z: -14 } : null; G.ui.goal(c ? `${c.who} is calling. Go to the Big Screen` : null, '📞'); }
 };
 // After the story, one friend calls each time Yo comes back. It is the quest he has not played for the longest.
 let callQ, called = false;
@@ -53,6 +53,7 @@ G.liveThings = () => G.deep ? G.deepThings() : G.inZone ? G.zoneThings() : G.all
 G.allThings = () => { const a = G.things.slice(); for (const o of G.placed) a.push(...o.things); return a; };
 
 G.pickQuest = async q => {
+  if (q.open) G.voicePre('quests', 'q-' + q.id, ...q.id === 'final' ? ['q-signal', 'q-truck', 'q-rescue', 'q-shop', 'q-talk'] : []);
   if (!q.open) { G.sfx('wrong'); G.say('Blip', 'No signal here yet. Help someone else first.', { quick: true, face: 'nosignal' }); return; } const first = !q.done, prize = first ? (q.prize || q.gift) : null, choice = first ? null : G.giftChoices(); const got = await G.ui.questCard({ ...q, prize }, choice); if (!got) return;
   G.lock = true; G.ui.refresh(); await G.ui.fade(true); const T = +G.save.set.turns || 5, ok = await G.playQuest({ ...q, prize: got, turns: q.id === 'rescue' ? Math.max(2, Math.ceil(T * .6)) : T }); if (!ok) { G.mode = 'play'; G.lock = false; G.camFollow(true); G.teleport(ZX, 4, Math.PI, .1); G.ui.refresh(); await G.ui.fade(false); G.say('Blip', 'Breaks are good. Come back any time.', { quick: true, face: 'heart' }); return; }
   if (first) { if (q.id === 'final') G.save.win = true; else G.save.done.push(q.id); if (q.id === 'signal') G.save.wraps = true; if (q.id === 'watch') G.save.glider = true; } G.save.wins++; G.addBucks(25); G.skill(q.id).at = Date.now(); called = true; const gift = G.giveGift(got); G.persist(); await G.showGift(got, q); const put = await G.ui.giftWon(got); await G.ui.fade(true); G.giftG?.parent?.remove(G.giftG); G.giftG = null; G.P.who.g.visible = true; G.pose = null; G.stageYo = null; G.mode = 'play'; G.inZone = false; G.island.visible = true; G.zoneHub.visible = false; G.lock = true;
