@@ -28,6 +28,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/moves.js` | The dance floor and its dances |
 | `js/details.js` | Catching bugs with the Zevo, and what every gift can do |
 | `js/spots.js` | Small things to do around the island, and the animals |
+| `js/hints.js` | Animal facts and hints: what Yo still has left to do, tips for each quest, and the green light that shows the way |
 | `js/deep.js` | The world under the pond, and Dive School |
 | `js/ferrari.js` | The Ferrari shape data |
 | `js/story.js` | The people, the intro, the ending |
