@@ -122,6 +122,9 @@ body.scope::after { content: ""; position: absolute; inset: 0; pointer-events: n
 #move span { padding: 0 9px; }
 #hint { bottom: calc(166px + var(--b)); right: calc(137px + var(--r)); background: #ffe27a; }
 @media (orientation: portrait) { body:has(#air.on) #toast { top: calc(122px + var(--t)); } }
+/* Secret toy workshop */
+#wfinds { position: absolute; left: 50%; top: calc(72px + var(--t)); transform: translateX(-50%); display: none; background: #fff; color: var(--ink); border-radius: 16px; padding: 8px 14px; font-weight: 800; box-shadow: 0 4px 0 rgba(18, 34, 74, .28); pointer-events: none; z-index: 8; } #wfinds.on { display: block; }
+
 /* Yo Bucks and the shop */
 .yb { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff3b0, #ffd23f 45%, #f0a818); border: .1em solid #c67d06; box-sizing: border-box; color: #7a4700; font-style: normal; font-weight: 800; font-size: 1em; line-height: 1; flex: none; } .yb::first-letter { font-size: .78em; }
 .ybn { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-variant-numeric: tabular-nums; }
