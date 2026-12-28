@@ -37,6 +37,7 @@ function hintList() {
   }
   // Star Hop: the next planet, or one with stars left to win.
   if (G.hopAt && G.HOPS) { const st = S.hop?.stars || {}; let i = G.HOPS.findIndex((p, k) => !st[k]); if (i < 0) i = G.HOPS.findIndex((p, k) => st[k] < 3); if (i >= 0) add('hop' + i, i ? 3 : 2, `In Star Hop, fly to ${G.HOPS[i].n}. ${HTIPS[G.HOPS[i].kind]}`, { ...at(G.hopAt), goal: `Fly to ${G.HOPS[i].n}`, icon: '🚀' }); }
+  if (G.skiAt) add('ski', S.ski?.runs ? 1.6 : 2.4, 'There is a ski gate on top of the snowy mountain. Ski down, weave the flags, and jump the ramps!', { ...at(G.skiAt), goal: 'Ski down the mountain', icon: '⛷️' });
   // Somebody needs him.
   const E = G.errand; if (E?.st === 'find' && !E.held) { const w = E.want[E.i]; add('errand', 7, `${E.who.n} needs the ${w.c[0]} ${w.name}. Look for two things: the color, and what it is. It is ${w.q.say}.`, { ...at(w.q), goal: `Find the ${w.c[0]} ${w.name}`, icon: '🔎', ok: () => E.st === 'find' && !E.held && E.want[E.i] === w, use: () => { E.helped = true; } }); }
   if (G.pip?.st === 'help') add('pip', 6, 'Pip is stuck up high! Put down one brick, then two, then three. Now you have stairs!', { ...at(G.pip.s), goal: 'Help Pip', icon: '🆘', ok: () => G.pip.st === 'help' });
