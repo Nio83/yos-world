@@ -138,7 +138,7 @@ function updateCam(dt) {
     const tilt = Math.max(Math.min(G.camPitch, -.12), G.camPitch - (G.camHill || 0)), pitch = lerp(tilt, Math.max(G.camPitch, .72), G.insideK);
     const ty = P.pos.y + (car ? 1.6 : P.sitting ? .9 : 1.45), want = G._w1 || (G._w1 = new THREE.Vector3()), look = G._w2 || (G._w2 = new THREE.Vector3()); if (G.snapCam) { G.camTy = ty; G.camDist = dist; } G.camTy = damp(G.camTy ?? ty, ty, P.ground || P.car ? 12 : 8, dt); look.set(P.pos.x, G.camTy, P.pos.z);
     want.set(look.x + Math.sin(G.camYaw) * Math.cos(pitch) * G.camDist, look.y + Math.sin(pitch) * G.camDist, look.z + Math.cos(G.camYaw) * Math.cos(pitch) * G.camDist);
-    if (G.deep) G.camDeep(want, look);
+    if (G.deep) G.camDeep(want, look); if (G.inClouds) G.camClouds(want, look);
     if (!G.inZone) { let lift = 0; for (let k = .35; k <= 1; k += .13) { const x = lerp(look.x, want.x, k), z = lerp(look.z, want.z, k), y = lerp(look.y, want.y, k); lift = Math.max(lift, (Math.max(heightAt(x, z), -.3) + .7 - y) / k); } G.camLift = damp(G.camLift || 0, lift, lift > (G.camLift || 0) ? 14 : 4, dt); want.y += G.camLift; }
     if (G.snapCam) { c.position.copy(want); G.camLook.copy(look); G.snapCam = false; G.camBlend = 1; } else { G.camBlend = Math.min(1, (G.camBlend ?? 1) + dt / 1.1); const k = G.camBlend < 1 ? 1 - Math.exp(-(3 + 14 * G.camBlend) * dt) : 1; c.position.lerp(want, k); G.camLook.lerp(look, k); }
   }
