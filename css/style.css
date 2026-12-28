@@ -118,6 +118,7 @@ body.photo > *:not(#game):not(#toast) { display: none !important; }
 /* My finds */
 .finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; margin-top: 12px; } .finds button, .finds div { background: var(--soft); border-radius: 18px; padding: 12px 8px; display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; font-size: 15px; line-height: 1.2; } .finds i { font-size: 38px; line-height: 1.15; } .finds svg.bugpic { width: 48px; height: 48px; stroke-width: 1.6; } .finds small { font-size: 13px; font-weight: 500; line-height: 1.25; } .finds .no { opacity: .62; } .finds .got { background: #ffe9a8; }
 .tabs { display: flex; gap: 8px; margin-top: 12px; } .tabs button { flex: 1; min-height: 48px; border-radius: 16px; background: var(--soft); } .tabs .sel { background: var(--ink); color: #fff; }
+body.cave #btnbuild { display: none; }
 body.scope::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 14; background: radial-gradient(circle at 50% 50%, transparent 0 40vmin, #0b1230 41vmin); }
 #move span { padding: 0 9px; }
 #hint { bottom: calc(166px + var(--b)); right: calc(137px + var(--r)); background: #ffe27a; }

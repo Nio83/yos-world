@@ -48,6 +48,7 @@ function hintList() {
   if ((S.spots.sand || 0) < 5) add('sand', 1.5, `The sand castle on the beach needs ${5 - (S.spots.sand || 0)} more ${S.spots.sand === 4 ? 'scoop' : 'scoops'} of sand. Can you finish it?`, { ...at(G.sandAt), goal: 'Build the sand castle', icon: '🏖️' });
   if ((S.spots.snow || 0) < 4) add('snow', 1.5, 'There is a snowman to build up on the peak. Start with the biggest ball!', { ...at(G.snowAt), goal: 'Build the snowman', icon: '⛄' });
   if (!S.spots.dived && G.diveAt) add('dive', 3, 'There is a whole world under the pond! Go to the diving board, and jump in.', { ...at(G.diveAt), goal: 'Dive in the pond', icon: '🤿' });
+  if (G.caveAt && !S.cave?.seen) add('cave', 3.2, 'There is a cave at the bottom of Signal Peak. Follow the lanterns, and walk inside!', { ...at(G.caveAt), goal: 'Find the cave', icon: '🪨' });
   if ((S.bucks || 0) >= 100) add('shop', 1.5, 'You have lots of Yo Bucks. The Yo Shop has something for you!', { ...at(G.shopAt), goal: 'Visit the Yo Shop', icon: '🛍️' });
   // Under the pond. The deep part needs scuba gear or the submarine.
   if (S.spots.dived) {
@@ -61,28 +62,36 @@ function hintList() {
     if (!S.spots.chest) sadd('chest', 5, 'Look next to the sunken ship. There is a treasure chest, and nobody has opened it!', 17, -104, { goal: 'Open the treasure', icon: '🎁', ok: () => !S.spots.chest });
     const f = SEA.find(s => !S.sea[s.id] && (far || !/deep|dark/.test(s.where))); if (f) { const c = sea && G.deepW.pals.find(c => c.id === f.id); add('sea-' + f.id, 3.5, `You have not met the ${f.n} yet. Look here: ${f.where[0].toLowerCase()}${f.where.slice(1)}.`, { deep: true, ...(c ? { get x() { return DX + c.o.position.x; }, get z() { return c.o.position.z; } } : {}), goal: `Meet the ${f.n}`, icon: f.pic, ok: () => !S.sea[f.id] }); }
   }
+  // Inside the cave: leftover chests, crystals, fossils, paintings, and the hidden chamber.
+  if (G.cave && S.cave) {
+    const C = S.cave, W = G.caveW, cadd = (id, w, text, x, z, o) => add(id, w, text, { cave: true, x: CX + x, z, ...o });
+    const chest = (W?.chests || []).find(c => !C.chests.includes(c.i) && (!c.secret || C.secret)); if (chest) cadd('cavechest' + chest.i, 5, chest.secret ? 'The hidden chamber is open. A grand old chest is waiting inside!' : 'An old treasure chest is hiding in this cave. Walk close and open it!', chest.x, chest.z, { goal: 'Open the chest', icon: '🎁', ok: () => !C.chests.includes(chest.i) });
+    const gem = (W?.gems || []).find(g => !C.gems.includes(g.i)); if (gem) cadd('cavegem', 3.4, 'Glowing crystals grow on the cave walls. Walk into one to collect it!', gem.x, gem.z, { goal: 'Find a crystal', icon: '💎', ok: () => !C.gems.includes(gem.i) });
+    const fos = (W?.fossils || []).find(g => !C.fossils.includes(g.i)); if (fos) cadd('cavefos', 3.2, 'Look for fossils in the rock. They look like old bones and shells.', fos.x, fos.z, { goal: 'Find a fossil', icon: '🦴', ok: () => !C.fossils.includes(fos.i) });
+    if (!C.secret) cadd('cavesecret', 4.4, C.braziers.length < 3 ? 'Light the three ancient braziers. Then the hidden chamber will open!' : 'Ring the crystal chimes. They help wake the hidden door!', 0, -28, { goal: C.braziers.length < 3 ? 'Light the braziers' : 'Ring the chimes', icon: '🔥', ok: () => !C.secret });
+  }
   return L;
 }
 const at = s => ({ x: s.x, z: s.z });
 
 // The best hint for now: what matters most, close to the kind of place he is in, and not the one he just heard.
 function pickHint() {
-  const S = G.save, sea = !!G.deep, L = hintList(), score = h => h.w * (h.deep === sea ? 1.6 : .6) / (1 + 1.5 * (S.tips[h.id] || 0)) * (h.id === G.tipLast ? .2 : 1) * (.85 + Math.random() * .3);
+  const S = G.save, sea = !!G.deep, cave = !!G.cave, L = hintList(), score = h => h.w * ((h.deep === sea && !!h.cave === cave) ? 1.6 : .6) / (1 + 1.5 * (S.tips[h.id] || 0)) * (h.id === G.tipLast ? .2 : 1) * (.85 + Math.random() * .3);
   return L.map(h => [score(h), h]).sort((a, b) => b[0] - a[0])[0]?.[1];
 }
 G.hintFrom = async who => {
   const S = G.save, h = pickHint(); if (!h) { await G.say(who, 'You found everything I know about. Wow, Yo!', { btn: 'Yay!' }); return; }
-  const here = h.x != null && h.deep === !!G.deep; await G.say(who, `Here is a hint. ${h.text}`, { btn: here ? 'Show me' : 'Thank you' });
+  const here = h.x != null && h.deep === !!G.deep && !!h.cave === !!G.cave; await G.say(who, `Here is a hint. ${h.text}`, { btn: here ? 'Show me' : 'Thank you' });
   S.tips[h.id] = (S.tips[h.id] || 0) + 1; G.tipLast = h.id; h.use?.(); G.persist(); if (h.x != null) { G.tip = h; h.t = 120; if (here) { G.setGoal(); G.showWay(); G.sfx('spark'); } }
 };
 
 // ---------- The light that shows the way ----------
-const tipOn = () => G.tip && G.tip.deep === !!G.deep && (!G.inZone || !!G.deep);
+const tipOn = () => G.tip && G.tip.deep === !!G.deep && !!G.tip.cave === !!G.cave && (!G.inZone || !!G.deep || !!G.cave);
 { const wrap = k => { const f = G[k]; G[k] = () => { if (tipOn()) { G.goal = G.tip; G.ui.goal(G.tip.goal, G.tip.icon); } else f(); }; }; wrap('deepGoal'); const f = G.setGoal; G.setGoal = () => { f(); if (tipOn() && G.save.met) { G.goal = G.tip; G.ui.goal(G.tip.goal, G.tip.icon); } }; }
 G.tickTip = dt => {
   const B = G.tipBeam, h = G.tip, on = tipOn(); B.visible = !!on && G.mode === 'play'; if (!on) return; if (!G.lock) h.t -= dt; const d = Math.hypot(h.x - G.P.pos.x, h.z - G.P.pos.z), found = d < 5;
   if (found || h.t <= 0 || h.ok && !h.ok()) { G.tip = null; B.visible = false; G.setGoal(); if (found && h.t > 0 && !G.lock) { G.sfx('spark'); G.ui.toast('This is the place!', 2.5); } return; }
-  B.position.set(h.x, (G.deep ? deepH(h.x - DX, h.z) : heightAt(h.x, h.z)) + 20, h.z); B.material.opacity = .26 + Math.sin(G.t * 3) * .08;
+  B.position.set(h.x, (G.cave ? caveH(h.x - CX, h.z) : G.deep ? deepH(h.x - DX, h.z) : heightAt(h.x, h.z)) + (G.cave ? 8 : 20), h.z); B.material.opacity = .26 + Math.sin(G.t * 3) * .08;
 };
 
 // ---------- Land animals: one in every group is brave and likes to talk ----------
