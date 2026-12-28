@@ -62,7 +62,7 @@ G.initPlayer = () => {
 G.dressYo = () => { const L = G.save.look, old = G.P.who; if (old) G.scene.remove(old.g); const w = G.P.who = G.makePerson({ mat: G.mats.own, skin: SKINS[L.skin], hair: HAIRC[L.hair], shirt: SHIRTS[L.shirt], style: L.style, cap: SHIRTS[(L.shirt + 1) % 6] }); w.pose = old ? old.pose : 'idle'; G.scene.add(w.g); w.g.position.copy(G.P.pos); G.gearYo?.(); };
 G.teleport = (x, z, yaw, y) => { const P = G.P; P.pos.set(x, y ?? G.floorAt(x, z, 999), z); if (y == null) P.pos.y = G.floorAt(x, z, 999); P.vy = 0; P.sp = 0; P.glide = P.sitting = false; if (yaw != null) { P.yaw = yaw; G.camYaw = yaw + Math.PI; } G.walkTo = null; G.snapCam = true; };
 G.jump = () => {
-  const P = G.P; if (G.deep) return; if (!G.canMove() || P.car) { if (P.car) (P.car.g.userData.car.honkFn || (() => G.sfx('honk')))(); return; } G.idle = 0; if (P.sitting) { G.stand(); return; }
+  const P = G.P; if (G.deep || G.reef) return; if (!G.canMove() || P.car) { if (P.car) (P.car.g.userData.car.honkFn || (() => G.sfx('honk')))(); return; } G.idle = 0; if (P.sitting) { G.stand(); return; }
   // A tap just after stepping off an edge still jumps, and a tap just before landing jumps on landing.
   if (P.ground || P.swim || (!P.glide && P.vy <= 0 && G.t - (P.groundT ?? -9) < .16)) { P.groundT = P.wantJump = -9; P.vy = P.swim ? 7 : 8.6; P.ground = false; P.jumpT = G.t; G.sfx('jump'); }
   else if (!P.glide && G.save.glider) { P.glide = true; P.vy = Math.max(P.vy, -1); G.sfx('glide'); } else if (P.glide) P.glide = false; else P.wantJump = G.t;
@@ -76,6 +76,7 @@ function updatePlayer(dt) {
   else if (G.walkTo && G.canMove()) { const W = G.walkTo, dx = W.x - p.x, dz = W.z - p.z, d = Math.hypot(dx, dz), stop = W.thing ? Math.max(.6, W.thing.r * .75) : .3; W.t += dt; if (W.last && W.t > .5) { if (Math.hypot(p.x - W.last[0], p.z - W.last[1]) < .5) W.stuck = 1; W.t = 0; W.last = [p.x, p.z]; } else if (!W.last) W.last = [p.x, p.z]; if (d < stop || W.stuck) { G.walkTo = null; if (W.thing && d < W.thing.r && W.thing.tapGo !== false) W.thing.act(); } else { dirx = dx / d; dirz = dz / d; m = clamp(d / 1.5, .45, 1); } }
   if (P.car) { driveCar(dt, dirx, dirz, m); return; }
   if (G.deep) { G.swimDeep(dt, dirx, dirz, m); return; }
+  if (G.reef) { G.swimReef(dt, dirx, dirz, m); return; }
   if (m && G.doing?.only) G.doing.act();
   if (P.sitting) { w.pose = P.sitting.pose || 'sit'; if (m) G.stand(); else P.sitting.ride?.(dt); if (!P.sitting) G.ui.refresh(); w.g.position.copy(p); w.g.position.y -= .28; w.g.rotation.y = P.yaw; w.sp = 0; G.animPerson(w, dt); P.blob.visible = false; return; }
   const water = G.inZone ? null : waterAt(p.x, p.z); P.swim = water != null && p.y < water - .55;
@@ -139,6 +140,7 @@ function updateCam(dt) {
     const ty = P.pos.y + (car ? 1.6 : P.sitting ? .9 : 1.45), want = G._w1 || (G._w1 = new THREE.Vector3()), look = G._w2 || (G._w2 = new THREE.Vector3()); if (G.snapCam) { G.camTy = ty; G.camDist = dist; } G.camTy = damp(G.camTy ?? ty, ty, P.ground || P.car ? 12 : 8, dt); look.set(P.pos.x, G.camTy, P.pos.z);
     want.set(look.x + Math.sin(G.camYaw) * Math.cos(pitch) * G.camDist, look.y + Math.sin(pitch) * G.camDist, look.z + Math.cos(G.camYaw) * Math.cos(pitch) * G.camDist);
     if (G.deep) G.camDeep(want, look);
+    if (G.reef) G.camReef(want, look);
     if (!G.inZone) { let lift = 0; for (let k = .35; k <= 1; k += .13) { const x = lerp(look.x, want.x, k), z = lerp(look.z, want.z, k), y = lerp(look.y, want.y, k); lift = Math.max(lift, (Math.max(heightAt(x, z), -.3) + .7 - y) / k); } G.camLift = damp(G.camLift || 0, lift, lift > (G.camLift || 0) ? 14 : 4, dt); want.y += G.camLift; }
     if (G.snapCam) { c.position.copy(want); G.camLook.copy(look); G.snapCam = false; G.camBlend = 1; } else { G.camBlend = Math.min(1, (G.camBlend ?? 1) + dt / 1.1); const k = G.camBlend < 1 ? 1 - Math.exp(-(3 + 14 * G.camBlend) * dt) : 1; c.position.lerp(want, k); G.camLook.lerp(look, k); }
   }
