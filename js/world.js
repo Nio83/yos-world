@@ -4,7 +4,7 @@
 // Where everything is. x = east, z = south, in meters.
 const PLACES = {
   spawn: { x: 6, z: 48 }, house: { x: -14, z: 34 }, screen: { x: 0, z: -16, h: 9 }, pond: { x: 30, z: 40 },
-  peak: { x: 12, z: -96 }, camp: { x: -88, z: -22 },
+  peak: { x: 12, z: -96 }, camp: { x: -88, z: -22 }, cave: { x: 6, z: -56 }, treetop: { x: -86, z: -42 },
 };
 // Areas that lost their signal. Each wakes up when its quest is finished.
 const REGIONS = [
@@ -273,7 +273,7 @@ function buildPlants() {
   };
   const spots = Object.fromEntries(Object.keys(kinds).map(k => [k, []])), used = [];
   const clear = (x, z, m) => {
-    if (roadDist(x, z) < ROADW + m || Math.hypot(x, z + 16) < 24 || (Math.abs(x + 14) < 13 && Math.abs(z - 34) < 12) || Math.hypot(x - 6, z - 48) < 8 || Math.hypot(x + 88, z + 22) < 11 || Math.hypot(x - 12, z + 96) < 9 || Math.hypot(x - 30, z - 40) < 15) return false;
+    if (roadDist(x, z) < ROADW + m || Math.hypot(x, z + 16) < 24 || (Math.abs(x + 14) < 13 && Math.abs(z - 34) < 12) || Math.hypot(x - 6, z - 48) < 8 || Math.hypot(x + 88, z + 22) < 11 || Math.hypot(x - 12, z + 96) < 9 || Math.hypot(x - 30, z - 40) < 15 || Math.hypot(x - PLACES.cave.x, z - PLACES.cave.z) < 10 || Math.hypot(x - PLACES.treetop.x, z - PLACES.treetop.z) < 18) return false;
     return !used.some(u => (u[0] - x) ** 2 + (u[1] - z) ** 2 < u[2] * u[2]);
   };
   const slope = (x, z) => Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) / 2;

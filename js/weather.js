@@ -24,5 +24,11 @@ G.updateWeather = dt => {
 // ---------- My Album ----------
 G.ui.album = () => {
   const S = G.save, n = o => Object.keys(o || {}).length, L = [...QUESTS.map(q => [q.icon, q.title, +G.isDone(q.id), 1]), ['📡', 'Saved the signal', +!!S.win, 1], ['💠', 'Sparks', S.sparks.length, 40], ['🪂', 'Glide loops', S.rings.length, G.courses.length], ['⛷️', 'Peak Ski', S.ski?.runs || 0, 1], ['🐟', 'Pond finds', n(S.fish), FISH.length], ['🧍', 'Pip rescues', S.pip, 5], ['🤝', 'Helped friends', S.helps || 0, 10], ['🧱', 'Bricks placed', G.bricks?.length || 0, 100], ['🌬️', 'Calm breaths', S.breaths || 0, 5], ['🎁', 'Gifts found', n(S.got), n(GIFTS)]];
+  const C = S.cave || {}, caveN = (C.gems?.length || 0) + (C.fossils?.length || 0) + (C.paints?.length || 0) + (C.chests?.length || 0); L.push(['🪨', 'Cave finds', caveN, 19]);
+  const T = S.treetop || {}, treeN = (T.chests?.length || 0) + (T.acorns?.length || 0) + (T.nooks?.length || 0); L.push(['🌳', 'Treetop finds', treeN, 12]);
+  const D = S.dinos || {}, dinoN = n(D.eggs) + n(D.dug) + n(D.chests) + n(D.met); L.push(['🦕', 'Dino finds', dinoN, 16]);
+  const K = S.clouds || {}, skyN = (K.chests?.length || 0) + (K.stars?.length || 0) + (K.suns?.length || 0); L.push(['☁️', 'Sky finds', skyN, 15]);
+  const R = S.reef || {}, reefN = (R.pearls?.length || 0) + (R.clams?.length || 0) + (R.chests?.length || 0) + (R.stars?.length || 0) + (R.relics?.length || 0) + (R.chimes?.length || 0) + (R.secret ? 1 : 0); L.push(['🪸', 'Reef finds', reefN, 26]);
+  const Wk = S.workshop || {}, shopN = (Wk.gears?.length || 0) + (Wk.chests?.length || 0); L.push(['🧸', 'Workshop finds', shopN, 11]);
   const full = L.filter(a => a[2] >= a[3]).length; G.ui.sheet(`<h2>My album</h2><p>${full} of ${L.length} stickers</p><div class="album">${L.map(([i, t, a, b]) => `<div class="${a >= b ? 'got' : ''}"><i>${i}</i><b>${t}</b><small>${a >= b ? (b > 1 ? a : 'Done!') : b > 1 ? `${a} of ${b}` : 'Not yet'}</small></div>`).join('')}</div>`, { cls: 'wide' });
 };
