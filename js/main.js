@@ -80,5 +80,5 @@ G.start = () => {
 G.play = async () => {
   G.audioOn(); G.sfx('click'); if ('speechSynthesis' in window) try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch (e) { } await G.ui.fade(true); el('title').classList.remove('on'); const S = G.save; REGIONS.forEach((r, i) => { const q = QUESTS.find(q => q.region === i); G.wake(i, S.done.includes(q.id) ? 1 : 0); }); G.P.who.g.visible = true; G.mode = 'play';
   if (!S.seen) { await G.intro(); return; } if (!S.met) { await G.ui.fade(false); await G.arrive(); return; }
-  const at = S.at || [6, 48]; G.blip.g.visible = true; G.teleport(at[0], at[1], Math.PI); G.camFollow(true); G.setGoal(); G.ui.refresh(); await G.ui.fade(false); const n = G.nextMain(); G.say('Blip', n ? `Welcome back, Yo! ${n.who} needs your help.` : 'Welcome back, Yo!', { quick: true, face: 'joy' });
+  const at = S.at || [6, 48]; G.blip.g.visible = true; G.teleport(at[0], at[1], Math.PI); G.camFollow(true); G.setGoal(); G.ui.refresh(); await G.ui.fade(false); const n = G.nextMain(), fresh = !S.newCars; S.newCars = 1; G.say('Blip', fresh ? 'Welcome back, Yo! There are two new cars at the Yo Shop. Earn Yo Bucks to get one!' : n ? `Welcome back, Yo! ${n.who} needs your help.` : 'Welcome back, Yo!', { quick: true, face: 'joy' });
 };

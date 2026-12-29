@@ -185,7 +185,6 @@ G.buildHouse = () => {
   G.addCol({ x: P.x, z: P.z, hx: W + .25, hz: D + .25, y0: y - 1, y1: y + .07 }); G.addCol({ x: P.x, z: P.z + D + 1.1, hx: 2, hz: 1.1, y0: y - 1, y1: y + .01 });
   const seg = (x0, x1, z, alongX, win) => { const L = x1 - x0, mid = (x0 + x1) / 2, w = (l, h, m, yy) => alongX ? box(l, h, .25, wall, m, yy, z) : box(.25, h, l, wall, z, yy, m); if (!win) { w(L, HT, mid, HT / 2); return; } const ww = 1.9; w(L, 1, mid, .5); w(L, .7, mid, HT - .35); w((L - ww) / 2, HT - 1.7, x0 + (L - ww) / 4, 1.8); w((L - ww) / 2, HT - 1.7, x1 - (L - ww) / 4, 1.8); const tr = (l, h, m, yy) => alongX ? box(l, h, .34, trim, m, yy, z) : box(.34, h, l, trim, z, yy, m); tr(ww + .2, .12, mid, 1); tr(ww + .2, .12, mid, HT - .7); tr(.12, 1.6, mid - ww / 2, 1.8); tr(.12, 1.6, mid + ww / 2, 1.8); tr(.07, 1.6, mid, 1.8); };
   seg(-W, W, -D, true, false); seg(-D, D, -W, false, true); seg(-D, D, W, false, true); seg(-W, -1.2, D, true, true); seg(1.2, W, D, true, true); box(2.4, .7, .25, wall, 0, HT - .35, D); box(.16, 2.7, .36, trim, -1.2, 1.3, D); box(.16, 2.7, .36, trim, 1.2, 1.3, D); box(2.56, .16, .36, trim, 0, 2.62, D);
-  b.box(1.1, 2.4, .1, '#3f7bff', -1.75, 1.25, D + .55, { ry: 1.2 }).ball(.07, 1, '#ffd84a', -1.62, 1.2, D + 1.0);
   col(0, -D, W, .16); col(-W, 0, .16, D); col(W, 0, .16, D); col(-(W + 1.2) / 2, D, (W - 1.2) / 2, .16); col((W + 1.2) / 2, D, (W - 1.2) / 2, .16);
   const walls = b.mesh(G.mats.see); g.add(walls);
   // roof
@@ -207,6 +206,12 @@ G.buildHouse = () => {
     { x: P.x + .6, z: P.z + 1.1, r: 1.3, label: 'Sit', icon: 'sit', act: () => G.sit(P.x + .6, y + .62, P.z + 1, Math.PI) },
     { x: P.x - 4.6, z: P.z - 2.4, r: 2, label: 'Sleep', icon: 'moon', act: () => G.sleep() },
     { x: P.x + 4.6, z: P.z - 3.4, r: 1.7, label: 'Change clothes', icon: 'shirt', act: () => G.ui.wardrobe() });
+  // The front door: two halves he can open and shut. It stays the way he left it.
+  const halves = [-1, 1].map(s => { const d = new Build(); d.rbox(1.1, 2.5, .1, .03, '#3f7bff', -s * .56, 1.3, 0).rbox(.8, .72, .13, .02, '#2f63d8', -s * .56, .62, 0).rbox(.8, .92, .13, .02, '#ffffff', -s * .56, 1.88, 0).rbox(.68, .8, .15, .02, '#bfe6ff', -s * .56, 1.88, 0).box(.05, .8, .16, '#ffffff', -s * .56, 1.88, 0).ball(.07, 1, '#ffd84a', -s * .98, 1.2, .1).ball(.07, 1, '#ffd84a', -s * .98, 1.2, -.1); const m = d.mesh(G.mats.see); m.position.set(s * 1.12, 0, D); m.s = s; g.add(m); return m; });
+  const door = G.houseDoor = { shut: !!G.save?.doorShut, k: 0, col: null }, block = () => { if (door.shut && !door.col) door.col = col(0, D, 1.2, .16); else if (!door.shut && door.col) { G.delCol(door.col); door.col = null; } }, swing = () => halves.forEach(m => m.rotation.y = m.s * (1 - door.k) * 1.9); door.k = door.shut ? 1 : 0; block(); swing();
+  G.ticks.push(dt => { const to = door.shut ? 1 : 0; if (door.k === to) return; const was = door.k; door.k = clamp(door.k + (to ? 1 : -1) * dt * 2.6, 0, 1); swing(); if (door.k === 1 && was < 1) { G.sfx('door'); G.sfx('land'); } });
+  G.setDoor = shut => { if (door.shut === shut) return; door.shut = shut; const p = G.P.pos, dz = p.z - P.z - D; if (shut && Math.abs(dz) < .62 && Math.abs(p.x - P.x) < 1.7) { p.z = P.z + D + (dz < 0 ? -.64 : .64); G.walkTo = null; } block(); G.save.doorShut = shut; G.sfx(shut ? 'click' : 'door'); G.persist(); G.ui.refresh(); };
+  G.things.push({ x: P.x, z: P.z + D, y, r: 1.9, icon: 'door', get label() { return door.shut ? 'Open door' : 'Shut door'; }, act: () => G.setDoor(!door.shut) });
   // mailbox and fence outside
   const o = new Build(); o.box(.12, 1.1, .12, '#8b5a3c', 3.4, .3, 7.6).rbox(.44, .36, .7, .1, '#3f7bff', 3.4, 1, 7.6); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = s * (3 + i * 1.1); if (s > 0 && i < 1) continue; o.box(.18, .8, .1, '#fff', x, .2, 9).box(1.1, .1, .06, '#fff', x, .3, 9); } g.add(o.mesh(G.mats.see));
   G.insideHouse = p => Math.abs(p.x - P.x) < W && Math.abs(p.z - P.z) < D + .3 && p.y < y + 4 && !G.inZone;

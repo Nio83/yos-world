@@ -29,6 +29,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/reef.js` | The coral reef under the beach: dive dock, shipwreck, clams and Yo Bucks |
 | `js/workshop.js` | The secret toy and robot workshop: machines, a mini robot builder, and hidden parts |
 | `js/shop.js` | Yo Bucks, the Yo Shop, and the things only it sells |
+| `js/tesla.js` | The Tesla Model 3 and Model Y, and their light show |
 | `js/weather.js` | Rain, snow on the peak, rainbows, and My Album |
 | `js/home.js` | Painting the house, and the quest pictures on its wall |
 | `js/rings.js` | The three wind pads and their glide rings |

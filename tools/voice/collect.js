@@ -2,7 +2,7 @@
 // node tools/voice/collect.js   (needs playwright, acorn and acorn-walk)
 const fs = require('fs'), path = require('path'), http = require('http'), acorn = require('acorn'), walk = require('acorn-walk'), { chromium } = require('playwright'), ROOT = path.join(__dirname, '../..');
 // Sentences written straight into the code. Pieces with a changing word in them are listed in lines.js instead.
-const src = { goals: [] }, ok = s => /^["“]?[A-Z0-9]/.test(s) && /[.!?]["”]?$/.test(s) && /[a-z]{2}/i.test(s) && !/[<>{}=*+_\u0001]/.test(s), cut = t => (t.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g) || []).map(s => s.trim());
+const src = { goals: [] }, ok = s => /^["“]?[A-Z0-9]/.test(s) && /[.!?]["”]?$/.test(s) && /[a-z]{2}/i.test(s) && !/[<>{}=*+_;\u0001]/.test(s), cut = t => (t.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g) || []).map(s => s.trim());
 for (const f of fs.readdirSync(path.join(ROOT, 'js'))) {
   if (f === 'ferrari.js') continue; const L = src[f.slice(0, -3)] = [], ast = acorn.parse(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), { ecmaVersion: 'latest' });
   walk.full(ast, n => { if (n.type === 'Literal' && typeof n.value === 'string') L.push(...cut(n.value).filter(ok)); if (n.type === 'TemplateLiteral') L.push(...cut(n.quasis.map(q => q.value.cooked).join('\u0001')).filter(ok)); if (f === 'hints.js' && n.type === 'Property' && n.key.name === 'goal' && n.value.type === 'Literal') src.goals.push(n.value.value); });
