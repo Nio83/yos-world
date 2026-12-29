@@ -30,6 +30,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/workshop.js` | The secret toy and robot workshop: machines, a mini robot builder, and hidden parts |
 | `js/shop.js` | Yo Bucks, the Yo Shop, and the things only it sells |
 | `js/tesla.js` | The Tesla Model 3 and Model Y, and their light show |
+| `js/tesla-shape.js`, `cars/` | Their body shapes and painted details, made by `tools/cars/make.py` and `pack.py` |
 | `js/weather.js` | Rain, snow on the peak, rainbows, and My Album |
 | `js/home.js` | Painting the house, and the quest pictures on its wall |
 | `js/rings.js` | The three wind pads and their glide rings |
