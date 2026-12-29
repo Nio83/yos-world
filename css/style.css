@@ -1,4 +1,4 @@
-/* Yo Signal. White cards, dark blue words, one yellow button that means "go". */
+/* Yo's World. White cards, dark blue words, one yellow button that means "go". */
 :root { --ink: #12224a; --paper: #fff; --go: #ffd23f; --goD: #e0a900; --blue: #2f6bff; --soft: #e6ecfb; --ok: #1fb873; --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #1a2a7a; position: fixed; inset: 0; }

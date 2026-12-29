@@ -1,6 +1,6 @@
 {
-  "name": "Yo Signal",
-  "short_name": "Yo Signal",
+  "name": "Yo's World",
+  "short_name": "Yo's World",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
