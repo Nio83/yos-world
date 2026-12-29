@@ -24,7 +24,7 @@ G.big = { word: 'NO SIGNAL', win: 0 };
 const BIGCH = { draw(c, t) {
   if (G.big.win) { const h = (t * 40) % 360; c.fillStyle = `hsl(${h},75%,42%)`; c.fillRect(0, 0, TVW, TVH); for (let i = 0; i < 30; i++) { c.fillStyle = `hsl(${i * 47},95%,66%)`; c.fillRect((i * 71 + Math.sin(t + i) * 20) % TVW, (i * 37 + t * 60) % TVH, 9, 9); } }
   else { const g = c.createLinearGradient(0, 0, 0, TVH); g.addColorStop(0, '#0d1a5c'); g.addColorStop(1, '#2747d8'); c.fillStyle = g; c.fillRect(0, 0, TVW, TVH); for (let i = 0; i < 5; i++) { c.fillStyle = `rgba(140,180,255,${.05 + .04 * Math.sin(t * 2 + i)})`; c.fillRect(0, (i * 47 + t * 26) % (TVH + 30) - 30, TVW, 22); } }
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = FONT(48, 800); c.fillText(G.big.word, TVW / 2, 66 + Math.sin(t * 1.4) * 3);
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = FONT(44, 800); c.fillText(G.big.word, TVW / 2, 66 + Math.sin(t * 1.4) * 3);
   const n = Math.min(5, G.save ? G.save.done.length : 0); for (let i = 0; i < 5; i++) { const h = 14 + i * 9; c.fillStyle = i < n ? '#6dff9b' : 'rgba(255,255,255,.22)'; pill(c, 104 + i * 24, 156 - h, 16, h, 4); c.fill(); }
 } };
 G.tvs = [];

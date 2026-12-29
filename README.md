@@ -1,4 +1,4 @@
-# Yo Signal
+# Yo's World
 
 A blocky open world game for phones. Yo falls through his TV onto Home Isle, where the Big Screen has lost its signal and the colors are fading. He helps the people of the island, earns gifts for his own world, and brings the signal back.
 
