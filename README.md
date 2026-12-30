@@ -22,6 +22,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/friends.js` | Friends who ask for help around the island, and quiet breathing on any seat |
 | `js/space.js` | Star Hop, the space mini game: twelve planets, seven kinds of flights |
 | `js/ski.js` | Peak Ski, the downhill ski run from the top of Signal Peak |
+| `js/race.js` | Yo Speedway: four race tracks for his own cars, with friends to race, best laps and free driving |
 | `js/cave.js` | The cave at the foot of Signal Peak, with chests, crystals and secrets |
 | `js/treetop.js` | The Treetop Village in Brick Woods: giant tree, bridges, zip lines and stashes |
 | `js/dinos.js` | Hidden Dino Valley: the stone arch, friendly dinosaurs, eggs, fossils, and Yo Bucks finds |

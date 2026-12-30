@@ -236,6 +236,7 @@
     key = Math.min(a, b) + 'x' + Math.max(a, b); used.add(key); if (Math.random() < .5) [a, b] = [b, a]; const ok = a * b, near = shuffle([a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, ok + 1, ok + 2, ok + 10].filter((v, i, L) => v > 0 && v !== ok && L.indexOf(v) === i)).slice(0, 3); return { a, b, ok, key, picks: [ok, ...near].sort((x, y) => x - y) };
   }
   function graded(q, first) { const m = mul(); m.miss = m.miss.filter(k => k !== q.key); if (first) { m.run = Math.max(0, m.run) + 1; if (m.run >= 3) { m.run = 0; m.lv = Math.min(TABLES.length - 1, m.lv + 1); } } else { m.miss = [...m.miss, q.key].slice(-8); m.run = Math.min(0, m.run) - 1; if (m.run <= -2) { m.run = 0; m.lv = Math.max(0, m.lv - 1); } } G.persist(); }
+  G.mulAsk = ask; G.mulGraded = graded;
   function quiz() {
     R.st = 'quiz'; R.fills++; stick.id = null; stick.x = stick.y = 0; el$('hopstick').classList.remove('held'); ui$.classList.remove('fly'); for (const k of ['hophint', 'hoptip', 'hoppop', 'hopask']) el$(k).classList.remove('on'); G.sfx('soft');
     const run = R, box = el$('hopquiz'), used = new Set(), live = () => R === run && R.st === 'quiz' && G.arcade, later = (f, s) => setTimeout(() => { if (live()) f(); }, s * 1000), cells = ['', '', '']; let n = 0, got = 0;
