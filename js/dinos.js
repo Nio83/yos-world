@@ -308,7 +308,7 @@
     G.zoneFloor = (x, z) => dinoH(x - VX, z);
     G.zoneLook = { stars: 0, fog: [22, 110], top: '#7ec8ff', hor: '#f3d7a0', sun: '#ffe2b0', power: 2.8, amb: 1.9 };
     G.dinos = { t: 0 }; G.inZone = true; G.island.visible = false; G.zoneHub.visible = false; W.g.visible = true;
-    const y = dinoH(0, 18); G.teleport(VX, 18, Math.PI, y); G.camPitch = .28; G.camFollow(true);
+    const y = dinoH(0, 14.5); G.teleport(VX, 14.5, Math.PI, y); G.camPitch = .28; G.camFollow(true);
     G.lock = false; G.setGoal(); G.ui.refresh(); roar(80); await G.ui.fade(false);
     if (!D.seen) { D.seen = 1; G.persist(); G.lock = true; G.ui.refresh(); await G.say('Blip', 'WOW! Hidden Dino Valley! Giant ferns, bubbling mud, and real dinosaurs!', { face: 'wow' }); await G.say('Blip', 'Say hi to the dinosaurs, find the speckled eggs, and dig for fossils. The glowing arch takes you home.', { face: 'joy', btn: 'Let us go' }); G.lock = false; G.ui.refresh(); }
     else G.ui.toast('Hidden Dino Valley', 2.4);

@@ -39,7 +39,7 @@ const distSeg = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, 
 
 function skyH(x, z) {
   let h = -80;
-  for (const s of ISLES) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r) { const k = 1 - d / s.r; h = Math.max(h, s.y + k * k * .62); } }
+  for (const s of ISLES) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r) { h = Math.max(h, s.y + .13); } }
   for (const [ia, ib] of BRIDGES) {
     const A = ISLES[ia], B = ISLES[ib], q = distSeg(x, z, A.x, A.z, B.x, B.z);
     if (q.d < 1.85 && q.t > .02 && q.t < .98) h = Math.max(h, lerp(A.y, B.y, q.t) + Math.sin(q.t * Math.PI) * 1.55 + .08);
@@ -96,7 +96,7 @@ function buildSkyWorld() {
   const mesh = (fn, x = 0, y = 0, z = 0, ry = 0, to = g, mtl = mat) => { const b = new Build(); fn(b); const m = b.mesh(mtl, false); m.position.set(x, y, z); m.rotation.y = ry; to.add(m); return m; };
 
   for (const s of ISLES) {
-    mesh(b => { puffCloud(b, 0, s.y - 1.55, 0, s.r * .58, s.c, s.c2); puffCloud(b, s.r * .28, s.y - 1.85, -s.r * .18, s.r * .34, s.c2, s.c); puffCloud(b, -s.r * .3, s.y - 1.8, s.r * .16, s.r * .32, s.c, '#ffffff'); }, s.x, 0, s.z);
+    mesh(b => { puffCloud(b, 0, s.y - s.r * .4, 0, s.r * .58, s.c, s.c2); puffCloud(b, s.r * .28, s.y - s.r * .24, -s.r * .18, s.r * .34, s.c2, s.c); puffCloud(b, -s.r * .3, s.y - s.r * .23, s.r * .16, s.r * .32, s.c, '#ffffff'); }, s.x, 0, s.z);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(s.r * .9, s.r * .96, .34, 22), new THREE.MeshLambertMaterial({ color: s.c }));
     top.position.set(s.x, s.y - .04, s.z); top.receiveShadow = true; g.add(top);
   }

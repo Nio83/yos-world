@@ -55,6 +55,15 @@ function hintList() {
   if (G.cloudAt && !S.clouds?.seen) add('clouds', 2.8, 'A hot-air balloon on the meadow can fly you to the Cloud Kingdom!', { ...at(G.cloudAt), goal: 'Ride the balloon', icon: '🎈' });
   if (G.reefAt && !(S.reef && S.reef.seen)) add('reef', 2.8, 'There is a coral reef under the beach! Walk to the little dive dock, and tap Dive!', { ...at(G.reefAt), goal: 'Dive to the coral reef', icon: '🪸' });
   if (G.shopDoor && !S.workshop?.seen) add('workshop', 2.7, 'A secret toy workshop is hidden near the meadow. Look for the colorful door!', { x: G.shopDoor.front?.x ?? G.shopDoor.x, z: G.shopDoor.front?.z ?? G.shopDoor.z, goal: 'Find the workshop', icon: '🧸' });
+  // Somebody in every world has jobs for him.
+  if (G.JOBS) for (const [w, a, o] of [
+    ['cave', G.caveAt, { text: 'Digger the mole lives in the cave. He needs help with three jobs. One is a ride in a mine cart!', goal: 'Help Digger in the cave', icon: '⛏️' }],
+    ['tree', G.treeAt && { x: G.treeAt.lx, z: G.treeAt.lz }, { text: 'Hazel the squirrel lives up in the treetop village. Her friends want to play hide and seek!', goal: 'Help Hazel in the treetops', icon: '🐿️' }],
+    ['dino', G.dinoAt, { text: 'Ranger Rex has an egg in Dino Valley. You can raise the baby dino, and ride him when he grows up!', goal: 'Help Ranger Rex', icon: '🥚' }],
+    ['sky', G.cloudAt, { text: 'Nimbus the little cloud needs help in the Cloud Kingdom. Shh! Can you tiptoe past the storm?', goal: 'Help Nimbus in the clouds', icon: '☁️' }],
+    ['reef', G.reefAt, { text: 'Coral the octopus has a dolphin you can ride! Look for her in the reef.', goal: 'Help Coral in the reef', icon: '🐬' }],
+    ['shop', G.shopDoor && { x: G.shopDoor.front?.x ?? G.shopDoor.x, z: G.shopDoor.front?.z ?? G.shopDoor.z }, { text: 'Bolt the robot runs the toy workshop. He has three jobs for a clever builder!', goal: 'Help Bolt in the workshop', icon: '🤖' }],
+  ]) if (a && Jobs.did(w) < 3) add('jobs-' + w, 2.7, o.text, { x: a.x, z: a.z, goal: o.goal, icon: o.icon });
   if ((S.bucks || 0) >= 100) add('shop', 1.5, 'You have lots of Yo Bucks. The Yo Shop has something for you!', { ...at(G.shopAt), goal: 'Visit the Yo Shop', icon: '🛍️' });
   // Under the pond. The deep part needs scuba gear or the submarine.
   if (S.spots.dived) {

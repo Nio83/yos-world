@@ -236,7 +236,7 @@ function openTreeChest(def, lid, y) {
 function findNook(n) {
   const T = treeSave(); G.sfx('soft');
   if (T.nooks.includes(n.i)) { G.ui.toast(n.say); return; }
-  T.nooks.push(n.i); G.addBucks(8); G.puff(n.x, CY + 1.2, n.z, [0xffe9a0, 0xffffff, 0xffb3d1], 14, { s: 2.4 });
+  T.nooks.push(n.i); G.addBucks(8); G.puff(n.x, G.treeAt.cy + 1.2, n.z, [0xffe9a0, 0xffffff, 0xffb3d1], 14, { s: 2.4 });
   const c = treeFinds(); G.ui.toast(`${n.say} 8 Yo Bucks · ${c} of ${TREEN}`, 3.2); if (c === TREEN) allTreeFound(); G.persist(); G.setGoal();
 }
 function allTreeFound() { G.sfx('win'); G.confetti(G.P.pos.x, G.P.pos.y + 1.6, G.P.pos.z, 40); G.addBucks(30); G.say('Blip', 'You found every treetop treasure! Here are 30 more Yo Bucks.', { quick: true, face: 'joy' }); }

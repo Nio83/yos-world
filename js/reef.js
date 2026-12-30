@@ -190,8 +190,8 @@
     D.turtles = [turtle(1.35), turtle(1.05)];
     D.helmet = new THREE.Mesh(new THREE.SphereGeometry(.66, 16, 12), new THREE.MeshPhongMaterial({ color: 0xcdf4ff, transparent: true, opacity: .18, shininess: 140, depthWrite: false }));
     D.helmet.position.y = .06; D.helmet.visible = false; G.blip.g.add(D.helmet);
-    D.lift = { x: 0, z: 20 };
-    mesh(b => { b.cyl(.18, .22, 3.4, 8, '#ffc21f', 0, 1.7, 0); for (let i = 0; i < 8; i++) b.ball(.16, 1, i % 2 ? '#ffffff' : '#7ff5ff', Math.cos(i * .8) * .7, .4 + i * .35, Math.sin(i * .8) * .7); }, 0, reefH(0, 20), 20);
+    D.lift = { x: 5, z: 19 };
+    mesh(b => { b.cyl(.18, .22, 3.4, 8, '#ffc21f', 0, 1.7, 0); for (let i = 0; i < 8; i++) b.ball(.16, 1, i % 2 ? '#ffffff' : '#7ff5ff', Math.cos(i * .8) * .7, .4 + i * .35, Math.sin(i * .8) * .7); }, 5, reefH(5, 19), 19);
     D.things.push({ get x() { return wx(D.lift.x); }, get z() { return D.lift.z; }, get y() { return G.P.pos.y; }, r: 3.6, label: 'Surface', icon: 'up', act: () => G.leaveReef() });
     g.visible = false;
   }
