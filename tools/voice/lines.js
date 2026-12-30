@@ -3,7 +3,7 @@
 window.voiceLines = () => {
   const L = {}, add = (g, ...t) => { (L[g] = L[g] || []).push(...t.flat(9).filter(Boolean)); }, gifts = Object.values(GIFTS), folk = Object.keys(FOLK), up = s => s[0].toUpperCase() + s.slice(1), lit = (g, files) => files.forEach(f => add(g, window.voiceSrc[f]));
   // Plain sentences written straight into the code.
-  lit('common', ['ui', 'build', 'main', 'home', 'moves', 'details', 'fun', 'friends', 'explore', 'rings', 'spots', 'weather', 'shop', 'hints']); lit('story', ['story']); lit('pond', ['deep']); lit('quests', ['quests', 'fun']); lit('space', ['space']); lit('ski', ['ski']); lit('race', ['race']); add('race', '3', '2', '1'); lit('common', ['tesla']); lit('lands', ['cave', 'treetop', 'dinos', 'clouds', 'reef', 'workshop']);
+  lit('common', ['ui', 'build', 'main', 'home', 'moves', 'details', 'fun', 'friends', 'explore', 'rings', 'spots', 'weather', 'shop', 'hints']); lit('story', ['story']); lit('pond', ['deep']); lit('quests', ['quests', 'fun']); lit('space', ['space']); lit('ski', ['ski']); lit('race', ['race']); lit('home', ['rooms', 'stores']); add('race', '3', '2', '1'); lit('common', ['tesla']); lit('lands', ['cave', 'treetop', 'dinos', 'clouds', 'reef', 'workshop']);
   // Quests and lessons
   add('common', PRAISE, RETRY, 'There it is!', QUESTS.map(q => q.call)); add('quests', QUESTS.map(q => [q.how, q.thanks]), 'This is the big one. Use everything you know!', 'This is it! One last push, and the signal comes back!', 'I have some questions just for you!');
   const P = PADS.map(p => `${p[1]} ${p[0]}`); add('q-signal', P.map(p => [`Tap the ${p}.`, `Tap the ${p},`, `then the ${p},`, `then the ${p}.`, `Then tap the ${p}.`, `Then tap the ${p},`, `Before you tap the ${p},`, `Next is the ${p}.`]));

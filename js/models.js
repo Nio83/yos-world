@@ -166,28 +166,28 @@ G.buildHouse = () => {
   box(W * 2 + .5, .3, D * 2 + .5, '#d9b48a', 0, -.1, 0); for (let i = -5; i <= 5; i++) box(1.02, .02, D * 2 - .3, i % 2 ? '#e2b983' : '#d5a96f', i * 1.06, .06, 0); box(4, .25, 2.2, '#c9a27a', 0, -.12, D + 1.1);
   G.addCol({ x: P.x, z: P.z, hx: W + .25, hz: D + .25, y0: y - 1, y1: y + .07 }); G.addCol({ x: P.x, z: P.z + D + 1.1, hx: 2, hz: 1.1, y0: y - 1, y1: y + .01 });
   const seg = (x0, x1, z, alongX, win) => { const L = x1 - x0, mid = (x0 + x1) / 2, w = (l, h, m, yy) => alongX ? box(l, h, .25, wall, m, yy, z) : box(.25, h, l, wall, z, yy, m); if (!win) { w(L, HT, mid, HT / 2); return; } const ww = 1.9; w(L, 1, mid, .5); w(L, .7, mid, HT - .35); w((L - ww) / 2, HT - 1.7, x0 + (L - ww) / 4, 1.8); w((L - ww) / 2, HT - 1.7, x1 - (L - ww) / 4, 1.8); const tr = (l, h, m, yy) => alongX ? box(l, h, .34, trim, m, yy, z) : box(.34, h, l, trim, z, yy, m); tr(ww + .2, .12, mid, 1); tr(ww + .2, .12, mid, HT - .7); tr(.12, 1.6, mid - ww / 2, 1.8); tr(.12, 1.6, mid + ww / 2, 1.8); tr(.07, 1.6, mid, 1.8); };
-  seg(-W, W, -D, true, false); seg(-D, D, -W, false, true); seg(-D, D, W, false, true); seg(-W, -1.2, D, true, true); seg(1.2, W, D, true, true); box(2.4, .7, .25, wall, 0, HT - .35, D); box(.16, 2.7, .36, trim, -1.2, 1.3, D); box(.16, 2.7, .36, trim, 1.2, 1.3, D); box(2.56, .16, .36, trim, 0, 2.62, D);
-  col(0, -D, W, .16); col(-W, 0, .16, D); col(W, 0, .16, D); col(-(W + 1.2) / 2, D, (W - 1.2) / 2, .16); col((W + 1.2) / 2, D, (W - 1.2) / 2, .16);
+  seg(-W, -1.2, D, true, true); seg(1.2, W, D, true, true); box(2.4, .7, .25, wall, 0, HT - .35, D); box(.16, 2.7, .36, trim, -1.2, 1.3, D); box(.16, 2.7, .36, trim, 1.2, 1.3, D); box(2.56, .16, .36, trim, 0, 2.62, D);
+  col(-(W + 1.2) / 2, D, (W - 1.2) / 2, .16); col((W + 1.2) / 2, D, (W - 1.2) / 2, .16); G.roomWalls({ b, box, col, wall, trim, HT, W, D });
   const walls = b.mesh(G.mats.see); g.add(walls);
   // roof
   const rb = new Build(), rw = W + .7, rd = D + .7, rt = 3; for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const k0 = i / 6, z = s * (rd - (k0 + .083) * rd), yy = HT + (k0 + .083) * rt; rb.box(rw * 2, .2, rd / 6 / Math.cos(.49) + .12, i % 2 ? '#f0573f' : '#ff6b4f', 0, yy, z, { rx: s * .49 }); }
   panel(rb, [[-W, HT, -D], [-W, HT, D], [-W, HT + rt - .3, 0]], wall, [0, 4, 0]); panel(rb, [[W, HT, -D], [W, HT, D], [W, HT + rt - .3, 0]], wall, [0, 4, 0]); rb.box(rw * 2 + .1, .24, .5, '#d94530', 0, HT + rt + .05, 0).box(.9, 1.8, .9, '#c9705a', -3.6, HT + 2.4, -2).box(1.1, .2, 1.1, '#fff1d6', -3.6, HT + 3.3, -2);
-  G.houseRoof = rb.mesh(G.mats.see); g.add(G.houseRoof);
+  G.roomRoof(rb); G.houseRoof = rb.mesh(G.mats.see); g.add(G.houseRoof);
   // inside: bed, rug, shelf, brick table, wardrobe
-  const f = new Build(); f.rbox(2.1, .4, 3.4, .1, '#8b5a3c', -4.6, .28, -2.9).rbox(2, .35, 3.2, .14, '#ffffff', -4.6, .6, -2.9).rbox(2.06, .3, 2.1, .13, '#3f7bff', -4.6, .69, -2.3).rbox(1.4, .28, .7, .12, '#dfeaff', -4.6, .84, -4.1).rbox(2.1, 1.1, .2, .08, '#8b5a3c', -4.6, .75, -4.65);
+  const f = new Build(); f.rbox(2.1, .4, 3.4, .1, '#8b5a3c', -5.2, .28, -9.95).rbox(2, .35, 3.2, .14, '#ffffff', -5.2, .6, -9.95).rbox(2.06, .3, 2.1, .13, '#3f7bff', -5.2, .69, -9.35).rbox(1.4, .28, .7, .12, '#dfeaff', -5.2, .84, -11.15).rbox(2.1, 1.1, .2, .08, '#8b5a3c', -5.2, .75, -11.7);
   f.cyl(2.1, 2.1, .05, 24, '#ffcf5a', .6, .1, -1.4).cyl(1.5, 1.5, .06, 24, '#ff8d6b', .6, .11, -1.4).cyl(.85, .85, .07, 24, '#fff1d6', .6, .12, -1.4);
   f.rbox(3.6, .55, .7, .08, '#e9e2d6', .6, .35, -4.4).rbox(1.6, .06, .5, .02, '#c7bba6', .6, .64, -4.4);
   f.rbox(1.9, .16, 1.4, .06, '#ffffff', 4.2, .82, 1.4).box(.14, .8, .14, '#c7bba6', 3.4, .4, .9).box(.14, .8, .14, '#c7bba6', 5, .4, .9).box(.14, .8, .14, '#c7bba6', 3.4, .4, 1.9).box(.14, .8, .14, '#c7bba6', 5, .4, 1.9);
   const lg = (x, yy, z, c, w = .36) => { f.box(w, .2, .3, c, x, yy, z); for (let i = 0; i < Math.round(w / .18); i++) f.cyl(.05, .05, .06, 8, c, x - w / 2 + .09 + i * .18, yy + .13, z); };
   lg(3.8, 1, 1.2, '#e8313a'); lg(4.2, 1, 1.2, '#2f6bff'); lg(4, 1.2, 1.2, '#ffc21f'); lg(4.6, 1, 1.7, '#1fb873'); lg(4.6, 1.2, 1.7, '#fff'); lg(4.6, 1.4, 1.7, '#e8313a'); lg(3.8, 1, 1.8, '#8b4dff', .54);
-  f.rbox(1.9, 2.4, .8, .08, '#7fb7ff', 4.6, 1.25, -4.3).box(.03, 2.1, .02, '#4f86d6', 4.6, 1.25, -3.89).ball(.05, 1, '#ffd84a', 4.45, 1.25, -3.87).ball(.05, 1, '#ffd84a', 4.75, 1.25, -3.87);
+  f.rbox(1.9, 2.4, .8, .08, '#7fb7ff', -1.1, 1.25, -11.4).box(.03, 2.1, .02, '#4f86d6', -1.1, 1.25, -10.99).ball(.05, 1, '#ffd84a', -1.25, 1.25, -10.97).ball(.05, 1, '#ffd84a', -.95, 1.25, -10.97); // bed and wardrobe stand in the bedroom
   f.rbox(2.6, .5, 1, .16, '#ff7a59', .6, .42, 1.1).rbox(2.6, .8, .35, .14, '#ff7a59', .6, .75, 1.6).rbox(.35, .7, 1, .13, '#f0573f', -.75, .55, 1.1).rbox(.35, .7, 1, .13, '#f0573f', 1.95, .55, 1.1);
-  const inside = f.mesh(); g.add(inside); G.houseMesh = { walls, roof: G.houseRoof, inside }; col(-4.6, -2.9, 1.05, 1.7, .85); col(.6, -4.4, 1.8, .35, .65); col(4.2, 1.4, .95, .7, .92); col(4.6, -4.3, .95, .4, 2.5); col(.6, 1.35, 1.45, .5, .67);
+  const inside = f.mesh(); g.add(inside); G.houseMesh = { walls, roof: G.houseRoof, inside }; col(-5.2, -9.95, 1.05, 1.7, .85); col(.6, -4.4, 1.8, .35, .65); col(4.2, 1.4, .95, .7, .92); col(-1.1, -11.4, .95, .4, 2.5); col(.6, 1.35, 1.45, .5, .67);
   const tv = G.makeTV(2.9, 0); tv.position.set(.6, .62, -4.35); g.add(tv); G.homeTV = tv.userData.tv;
   G.things.push({ x: P.x + .6, z: P.z - 3.2, r: 1.9, label: 'Change channel', icon: 'tv', act() { G.sfx('click'); G.say('Blip', CHANNELS[(G.homeTV.ch + 1) % CHANNELS.length].name + '.', { quick: true }); G.homeTV.next(); } },
     { x: P.x + .6, z: P.z + 1.1, r: 1.3, label: 'Sit', icon: 'sit', act: () => G.sit(P.x + .6, y + .62, P.z + 1, Math.PI) },
-    { x: P.x - 4.6, z: P.z - 2.4, r: 2, label: 'Sleep', icon: 'moon', act: () => G.sleep() },
-    { x: P.x + 4.6, z: P.z - 3.4, r: 1.7, label: 'Change clothes', icon: 'shirt', act: () => G.ui.wardrobe() });
+    { x: P.x - 5, z: P.z - 9.4, r: 2.1, label: 'Sleep', icon: 'moon', act: () => G.sleep() },
+    { x: P.x - 1.1, z: P.z - 10.5, r: 1.7, label: 'Change clothes', icon: 'shirt', act: () => G.ui.wardrobe() });
   // The front door: two halves he can open and shut. It stays the way he left it.
   const halves = [-1, 1].map(s => { const d = new Build(); d.rbox(1.1, 2.5, .1, .03, '#3f7bff', -s * .56, 1.3, 0).rbox(.8, .72, .13, .02, '#2f63d8', -s * .56, .62, 0).rbox(.8, .92, .13, .02, '#ffffff', -s * .56, 1.88, 0).rbox(.68, .8, .15, .02, '#bfe6ff', -s * .56, 1.88, 0).box(.05, .8, .16, '#ffffff', -s * .56, 1.88, 0).ball(.07, 1, '#ffd84a', -s * .98, 1.2, .1).ball(.07, 1, '#ffd84a', -s * .98, 1.2, -.1); const m = d.mesh(G.mats.see); m.position.set(s * 1.12, 0, D); m.s = s; g.add(m); return m; });
   const door = G.houseDoor = { shut: !!G.save?.doorShut, k: 0, col: null }, block = () => { if (door.shut && !door.col) door.col = col(0, D, 1.2, .16); else if (!door.shut && door.col) { G.delCol(door.col); door.col = null; } }, swing = () => halves.forEach(m => m.rotation.y = m.s * (1 - door.k) * 1.9); door.k = door.shut ? 1 : 0; block(); swing();
@@ -196,7 +196,7 @@ G.buildHouse = () => {
   G.things.push({ x: P.x, z: P.z + D, y, r: 1.9, icon: 'door', get label() { return door.shut ? 'Open door' : 'Shut door'; }, act: () => G.setDoor(!door.shut) });
   // mailbox and fence outside
   const o = new Build(); o.box(.12, 1.1, .12, '#8b5a3c', 3.4, .3, 7.6).rbox(.44, .36, .7, .1, '#3f7bff', 3.4, 1, 7.6); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = s * (3 + i * 1.1); if (s > 0 && i < 1) continue; o.box(.18, .8, .1, '#fff', x, .2, 9).box(1.1, .1, .06, '#fff', x, .3, 9); } g.add(o.mesh(G.mats.see));
-  G.insideHouse = p => Math.abs(p.x - P.x) < W && Math.abs(p.z - P.z) < D + .3 && p.y < y + 4 && !G.inZone;
+  G.insideHouse = p => (inRooms(p.x - P.x, p.z - P.z) || Math.abs(p.x - P.x) < W && Math.abs(p.z - P.z) < D + .3) && p.y < y + 4 && !G.inZone;
 };
 
 // ---------- The Big Screen: the door to the Quest Zone ----------
