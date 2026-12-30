@@ -134,14 +134,14 @@ function hillTilt() {
 function updateCam(dt) {
   const P = G.P, c = G.cam; G.lookT -= dt;
   if (G.camMode === 'follow') {
-    const car = P.car, inside = G.insideHouse?.(P.pos) || !!G.workshop, [ix] = readInput(), mv = P.sp > .5; G.viewUp = damp(G.viewUp || 0, 0, 5, dt); if (Math.abs(G.viewUp) < .002) G.viewUp = 0;
+    const car = P.car, inside = G.insideHouse?.(P.pos) || !!G.hall, [ix] = readInput(), mv = P.sp > .5; G.viewUp = damp(G.viewUp || 0, 0, 5, dt); if (Math.abs(G.viewUp) < .002) G.viewUp = 0;
     // The camera swings behind him on its own, so one thumb is enough.
     if (mv && G.lookT < 0) { if (stick || keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight) G.camYaw -= ix * (car ? 1.9 : 1.55) * dt * Math.min(1, P.sp / 5); else if (G.walkTo) G.camYaw += angDiff(G.camYaw, P.yaw + Math.PI) * (1 - Math.exp(-1.1 * dt)); G.camPitch = damp(G.camPitch, P.glide ? .48 : G.placing ? .6 : car ? .3 : .34, .9, dt); }
-    const wide = innerWidth > innerHeight ? 1 : 1.12, dist = (G.cave ? 4.15 : G.workshop ? 6.1 : inside ? 7.4 : car ? 11 + P.sp * .12 : P.glide ? 9 : P.sitting ? 6 : 7) * wide * (G.zoom || 1); G.camDist = damp(G.camDist, dist, 4, dt); G.insideK = damp(G.insideK || 0, inside && !G.workshop ? 1 : 0, 5, dt); if (G.snapCam) G.camHill = hillTilt(); else if (P.ground || P.car || P.glide || P.swim) G.camHill = damp(G.camHill || 0, hillTilt(), 2.4, dt);
-    const tilt = Math.max(Math.min(G.camPitch, -.12), G.camPitch - (G.camHill || 0)), pitch = G.workshop ? clamp(G.camPitch, .26, .52) : lerp(tilt, Math.max(G.camPitch, .72), G.insideK);
+    const wide = innerWidth > innerHeight ? 1 : 1.12, dist = (G.cave ? 4.15 : G.hall ? 6.1 : inside ? 7.4 : car ? 11 + P.sp * .12 : P.glide ? 9 : P.sitting ? 6 : 7) * wide * (G.zoom || 1); G.camDist = damp(G.camDist, dist, 4, dt); G.insideK = damp(G.insideK || 0, inside && !G.hall ? 1 : 0, 5, dt); if (G.snapCam) G.camHill = hillTilt(); else if (P.ground || P.car || P.glide || P.swim) G.camHill = damp(G.camHill || 0, hillTilt(), 2.4, dt);
+    const tilt = Math.max(Math.min(G.camPitch, -.12), G.camPitch - (G.camHill || 0)), pitch = G.hall ? clamp(G.camPitch, .26, .52) : lerp(tilt, Math.max(G.camPitch, .72), G.insideK);
     const ty = P.pos.y + (car ? 1.6 : P.sitting ? .9 : 1.45), want = G._w1 || (G._w1 = new THREE.Vector3()), look = G._w2 || (G._w2 = new THREE.Vector3()); if (G.snapCam) { G.camTy = ty; G.camDist = dist; } G.camTy = damp(G.camTy ?? ty, ty, P.ground || P.car ? 12 : 8, dt); look.set(P.pos.x, G.camTy, P.pos.z);
     want.set(look.x + Math.sin(G.camYaw) * Math.cos(pitch) * G.camDist, look.y + Math.sin(pitch) * G.camDist, look.z + Math.cos(G.camYaw) * Math.cos(pitch) * G.camDist);
-    if (G.deep) G.camDeep(want, look); if (G.cave) G.camCave(want, look); if (G.inClouds) G.camClouds(want, look); if (G.reef) G.camReef(want, look); if (G.workshop) G.camWorkshop(want, look);
+    if (G.deep) G.camDeep(want, look); if (G.cave) G.camCave(want, look); if (G.inClouds) G.camClouds(want, look); if (G.reef) G.camReef(want, look); if (G.workshop) G.camWorkshop(want, look); if (G.store) G.camStore(want, look);
     if (!G.inZone) { let lift = 0; for (let k = .35; k <= 1; k += .13) { const x = lerp(look.x, want.x, k), z = lerp(look.z, want.z, k), y = lerp(look.y, want.y, k); lift = Math.max(lift, (Math.max(heightAt(x, z), -.3) + .7 - y) / k); } G.camLift = damp(G.camLift || 0, lift, lift > (G.camLift || 0) ? 14 : 4, dt); want.y += G.camLift; }
     if (G.snapCam) { c.position.copy(want); G.camLook.copy(look); G.snapCam = false; G.camBlend = 1; } else { G.camBlend = Math.min(1, (G.camBlend ?? 1) + dt / 1.1); const k = G.camBlend < 1 ? 1 - Math.exp(-(3 + 14 * G.camBlend) * dt) : 1; c.position.lerp(want, k); G.camLook.lerp(look, k); }
   }
