@@ -137,24 +137,6 @@ function panel(b, pts, color, mid = [0, .9, 0]) { // flat panel, always facing o
 }
 const both = (b, pts, c, m) => { panel(b, pts, c, m); panel(b, pts.map(p => [-p[0], p[1], p[2]]), c, m); };
 function wheel(r, w, hub) { const b = new Build(); b.cyl(r, r, w, 20, '#1a1c22', 0, 0, 0, { rz: Math.PI / 2 }).cyl(r * .7, r * .7, w + .02, 8, hub, 0, 0, 0, { rz: Math.PI / 2 }); for (let i = 0; i < 4; i++) b.box(w + .04, r * 1.2, .06, '#2a2d38', 0, 0, 0, { rx: i * Math.PI / 4 }); return b.mesh(G.mats.metal); }
-G.makeTruck = (color = '#c9d0da') => { // front is +z
-  const g = new THREE.Group(), b = new Build(), W = 1.05, T = .76, dk = '#23262f', c2 = '#b4bcc8', M = [0, .95, 0];
-  both(b, [[W, .52, 2.72], [W, 1.12, 2.72], [W, 1.36, -2.75], [W, .62, -2.75], [W, .45, -2.0]], color, M);
-  panel(b, [[-W, .6, 2.82], [W, .6, 2.82], [W, 1.12, 2.72], [-W, 1.12, 2.72]], c2, M); panel(b, [[-W, .4, 2.6], [W, .4, 2.6], [W, .6, 2.82], [-W, .6, 2.82]], dk, M);
-  panel(b, [[-W, 1.12, 2.72], [W, 1.12, 2.72], [.98, 1.42, 1.62], [-.98, 1.42, 1.62]], color, M);
-  panel(b, [[-T, 2.0, .18], [T, 2.0, .18], [T, 1.98, -.35], [-T, 1.98, -.35]], '#181b22', M);
-  both(b, [[T, 1.98, -.35], [.9, 1.5, -2.75], [W, 1.36, -2.75], [W, 1.12, 2.72], [.98, 1.42, 1.62], [T, 2.0, .18]], c2, M);
-  panel(b, [[-T, 1.98, -.35], [T, 1.98, -.35], [.9, 1.5, -2.75], [-.9, 1.5, -2.75]], '#9aa3b0', M);
-  panel(b, [[-W, .62, -2.75], [W, .62, -2.75], [W, 1.36, -2.75], [.9, 1.5, -2.75], [-.9, 1.5, -2.75], [-W, 1.36, -2.75]], c2, M);
-  b.box(2.0, .16, 5.2, dk, 0, .42, 0); for (const z of [1.78, -1.72]) both(b, [[W + .015, .42, z + .72], [W + .015, .86, z + .52], [W + .015, 1.06, z + .28], [W + .015, 1.06, z - .28], [W + .015, .86, z - .52], [W + .015, .42, z - .72]], dk, M);
-  b.box(.01, .02, 1.6, '#7a828f', W + .012, 1.12, 0).box(.01, .02, 1.6, '#7a828f', -W - .012, 1.12, 0);
-  g.add(b.mesh(G.mats.metal)); const gl = new Build(); // dark glass, slightly outside the body panels
-  panel(gl, [[-.93, 1.46, 1.56], [.93, 1.46, 1.56], [.72, 2.012, .2], [-.72, 2.012, .2]], '#0e131c', M);
-  both(gl, [[.985, 1.43, 1.2], [.79, 1.93, .12], [.785, 1.9, -.4], [.93, 1.47, -1.15]], '#0e131c', M); g.add(gl.mesh(G.mats.metal, false));
-  const l = new Build(); l.box(1.96, .045, .05, '#ffffff', 0, 1.1, 2.75).box(1.9, .05, .04, '#ff2a35', 0, 1.33, -2.77); g.add(l.mesh(G.mats.glow, false));
-  g.wheels = [[1.0, 1.78], [-1.0, 1.78], [1.0, -1.72], [-1.0, -1.72]].map(p => { const w = wheel(.46, .32, '#565c69'); w.position.set(p[0], .46, p[1]); g.add(w); return w; });
-  g.userData.car = { speed: 21, seat: [0, .62, .2], len: 2.9, wid: 1.15, sound: 'ev', name: 'Cybertruck' }; return g;
-};
 G.makeFerrari = () => { // simple shape, replaced by the detailed model when it loads
   const g = new THREE.Group(), body = new THREE.Group(), b = new Build(), R = '#e0121b', R2 = '#c40d16', dk = '#1a1c22', W = .98, M = [0, .6, 0];
   both(b, [[W, .28, 2.2], [W, .58, 2.15], [W, .8, 1.2], [W, .74, .1], [W, .92, -1.2], [W, .86, -2.1], [W, .4, -2.15]], R, M);
@@ -185,7 +167,6 @@ G.buildHouse = () => {
   G.addCol({ x: P.x, z: P.z, hx: W + .25, hz: D + .25, y0: y - 1, y1: y + .07 }); G.addCol({ x: P.x, z: P.z + D + 1.1, hx: 2, hz: 1.1, y0: y - 1, y1: y + .01 });
   const seg = (x0, x1, z, alongX, win) => { const L = x1 - x0, mid = (x0 + x1) / 2, w = (l, h, m, yy) => alongX ? box(l, h, .25, wall, m, yy, z) : box(.25, h, l, wall, z, yy, m); if (!win) { w(L, HT, mid, HT / 2); return; } const ww = 1.9; w(L, 1, mid, .5); w(L, .7, mid, HT - .35); w((L - ww) / 2, HT - 1.7, x0 + (L - ww) / 4, 1.8); w((L - ww) / 2, HT - 1.7, x1 - (L - ww) / 4, 1.8); const tr = (l, h, m, yy) => alongX ? box(l, h, .34, trim, m, yy, z) : box(.34, h, l, trim, z, yy, m); tr(ww + .2, .12, mid, 1); tr(ww + .2, .12, mid, HT - .7); tr(.12, 1.6, mid - ww / 2, 1.8); tr(.12, 1.6, mid + ww / 2, 1.8); tr(.07, 1.6, mid, 1.8); };
   seg(-W, W, -D, true, false); seg(-D, D, -W, false, true); seg(-D, D, W, false, true); seg(-W, -1.2, D, true, true); seg(1.2, W, D, true, true); box(2.4, .7, .25, wall, 0, HT - .35, D); box(.16, 2.7, .36, trim, -1.2, 1.3, D); box(.16, 2.7, .36, trim, 1.2, 1.3, D); box(2.56, .16, .36, trim, 0, 2.62, D);
-  b.box(1.1, 2.4, .1, '#3f7bff', -1.75, 1.25, D + .55, { ry: 1.2 }).ball(.07, 1, '#ffd84a', -1.62, 1.2, D + 1.0);
   col(0, -D, W, .16); col(-W, 0, .16, D); col(W, 0, .16, D); col(-(W + 1.2) / 2, D, (W - 1.2) / 2, .16); col((W + 1.2) / 2, D, (W - 1.2) / 2, .16);
   const walls = b.mesh(G.mats.see); g.add(walls);
   // roof
@@ -207,6 +188,12 @@ G.buildHouse = () => {
     { x: P.x + .6, z: P.z + 1.1, r: 1.3, label: 'Sit', icon: 'sit', act: () => G.sit(P.x + .6, y + .62, P.z + 1, Math.PI) },
     { x: P.x - 4.6, z: P.z - 2.4, r: 2, label: 'Sleep', icon: 'moon', act: () => G.sleep() },
     { x: P.x + 4.6, z: P.z - 3.4, r: 1.7, label: 'Change clothes', icon: 'shirt', act: () => G.ui.wardrobe() });
+  // The front door: two halves he can open and shut. It stays the way he left it.
+  const halves = [-1, 1].map(s => { const d = new Build(); d.rbox(1.1, 2.5, .1, .03, '#3f7bff', -s * .56, 1.3, 0).rbox(.8, .72, .13, .02, '#2f63d8', -s * .56, .62, 0).rbox(.8, .92, .13, .02, '#ffffff', -s * .56, 1.88, 0).rbox(.68, .8, .15, .02, '#bfe6ff', -s * .56, 1.88, 0).box(.05, .8, .16, '#ffffff', -s * .56, 1.88, 0).ball(.07, 1, '#ffd84a', -s * .98, 1.2, .1).ball(.07, 1, '#ffd84a', -s * .98, 1.2, -.1); const m = d.mesh(G.mats.see); m.position.set(s * 1.12, 0, D); m.s = s; g.add(m); return m; });
+  const door = G.houseDoor = { shut: !!G.save?.doorShut, k: 0, col: null }, block = () => { if (door.shut && !door.col) door.col = col(0, D, 1.2, .16); else if (!door.shut && door.col) { G.delCol(door.col); door.col = null; } }, swing = () => halves.forEach(m => m.rotation.y = m.s * (1 - door.k) * 1.9); door.k = door.shut ? 1 : 0; block(); swing();
+  G.ticks.push(dt => { const to = door.shut ? 1 : 0; if (door.k === to) return; const was = door.k; door.k = clamp(door.k + (to ? 1 : -1) * dt * 2.6, 0, 1); swing(); if (door.k === 1 && was < 1) { G.sfx('door'); G.sfx('land'); } });
+  G.setDoor = shut => { if (door.shut === shut) return; door.shut = shut; const p = G.P.pos, dz = p.z - P.z - D; if (shut && Math.abs(dz) < .62 && Math.abs(p.x - P.x) < 1.7) { p.z = P.z + D + (dz < 0 ? -.64 : .64); G.walkTo = null; } block(); G.save.doorShut = shut; G.sfx(shut ? 'click' : 'door'); G.persist(); G.ui.refresh(); };
+  G.things.push({ x: P.x, z: P.z + D, y, r: 1.9, icon: 'door', get label() { return door.shut ? 'Open door' : 'Shut door'; }, act: () => G.setDoor(!door.shut) });
   // mailbox and fence outside
   const o = new Build(); o.box(.12, 1.1, .12, '#8b5a3c', 3.4, .3, 7.6).rbox(.44, .36, .7, .1, '#3f7bff', 3.4, 1, 7.6); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = s * (3 + i * 1.1); if (s > 0 && i < 1) continue; o.box(.18, .8, .1, '#fff', x, .2, 9).box(1.1, .1, .06, '#fff', x, .3, 9); } g.add(o.mesh(G.mats.see));
   G.insideHouse = p => Math.abs(p.x - P.x) < W && Math.abs(p.z - P.z) < D + .3 && p.y < y + 4 && !G.inZone;
