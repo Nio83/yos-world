@@ -1,5 +1,4 @@
 # Sculpts the two Teslas from smooth curves, bakes their paint details, writes out/<name>.bin + .png
-# Needs numpy, scipy, scikit-image, fast-simplification, pillow. Run: python make.py model3; python make.py modely; python pack.py   (about 3 minutes; RES=.5 SS=1 H=.02 gives a quick draft)
 import numpy as np, sys, struct, json
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.ndimage import gaussian_filter
@@ -8,11 +7,11 @@ import fast_simplification as fs, os
 RES=float(os.environ.get('RES','1'))
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
-def curve(d, smooth=True):
+def curve(d, kind=''):
     k=sorted(d.items()); x=np.array([a for a,_ in k],float); y=np.array([b for _,b in k],float)
     p=PchipInterpolator(x,y); xs=np.linspace(x[0],x[-1],800); ys=p(xs)
-    if smooth:
-        n=int(800*.035); pad=np.pad(ys,n*3,mode='reflect',reflect_type='odd'); ys=gaussian_filter(pad,n*.55)[n*3:-n*3]
+    if 1:
+        n=int(800*.035*(.4 if kind in('nose','tail','sec') else 1)); pad=np.pad(ys,n*3,mode='reflect',reflect_type='odd'); ys=gaussian_filter(pad,n*.55)[n*3:-n*3]
     dy=np.gradient(ys,xs)
     f=lambda q: np.interp(q,xs,ys); f.d=lambda q: np.interp(q,xs,dy); return f
 def smax(a,b,r):
@@ -21,59 +20,59 @@ def smin(a,b,r): return -smax(-a,-b,r)
 def step(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 g=lambda x,c,s: np.exp(-((x-c)/s)**2)
 CARS={
-'model3':dict(paint=(238,240,243),W=.925,AX=1.4375,wheel=.334,arch=.372,clad=0,bot=.15,
-  top={2.35:.59,2.27:.675,2.18:.73,2.05:.772,1.85:.82,1.6:.865,1.3:.905,1.0:.933,.7:.95,0:.965,-1:1.0,-1.6:1.055,-1.95:1.087,-2.2:1.098,-2.36:1.108,-2.45:1.11},
-  nose={0:2.12,.15:2.19,.25:2.24,.38:2.27,.52:2.283,.64:2.272,.74:2.225,.88:2.1,1.2:1.9},
-  tail={0:2.2,.15:2.27,.28:2.355,.42:2.408,.56:2.418,.70:2.408,.78:2.372,.9:2.345,1.0:2.345,1.08:2.372,1.2:2.38},
-  plan={2.4:.83,2.0:.888,1.44:.913,.8:.912,0:.918,-.8:.922,-1.44:.924,-1.9:.905,-2.4:.85},
-  sec={0:-.2,.14:-.105,.2:-.066,.28:-.042,.42:-.036,.56:-.02,.70:-.002,.76:0,.84:-.006,.92:-.026,1.0:-.06,1.1:-.12,1.3:-.3},
+'model3':dict(paint=(238,240,243),W=.925,AX=1.4375,wheel=.334,arch=.375,clad=0,bot=.15,mark=.012,
+  top={2.35:.60,2.27:.665,2.18:.715,2.05:.76,1.85:.812,1.6:.862,1.3:.905,1.0:.933,.7:.95,0:.965,-1:1.0,-1.6:1.055,-1.95:1.087,-2.2:1.098,-2.36:1.108,-2.45:1.11},
+  nose={0:2.12,.14:2.20,.21:2.285,.25:2.30,.30:2.265,.36:2.262,.40:2.297,.44:2.292,.50:2.272,.60:2.262,.665:2.235,.74:2.17,.88:2.02,1.2:1.9},
+  tail={0:2.2,.15:2.25,.28:2.33,.40:2.395,.52:2.418,.62:2.415,.70:2.385,.8:2.36,.95:2.355,1.03:2.375,1.09:2.40,1.2:2.38},
+  plan={2.4:.83,2.0:.888,1.44:.913,.8:.905,0:.908,-.8:.916,-1.44:.924,-1.9:.905,-2.4:.85},
+  sec={0:-.2,.14:-.105,.2:-.05,.28:-.018,.36:-.004,.44:0,.54:-.012,.66:-.010,.76:-.006,.84:-.012,.92:-.03,1.0:-.062,1.1:-.12,1.3:-.3},
   roof={1.15:.83,.98:.925,.75:1.055,.5:1.175,.25:1.28,.05:1.35,-.15:1.405,-.35:1.435,-.6:1.443,-.85:1.432,-1.1:1.397,-1.35:1.335,-1.6:1.25,-1.85:1.153,-2.05:1.07,-2.3:.95},
   gw={.8:.90,.95:.85,1.1:.785,1.25:.71,1.35:.65,1.5:.55}, gz={1.1:.95,.7:.985,.2:1,-.8:1,-1.3:.975,-1.7:.90,-2.1:.78},
-  belt={.85:.935,.4:.952,-.4:.972,-1.1:1.0,-1.7:1.035},
-  dlo={.80:.94,.7:.995,.5:1.095,.25:1.2,0:1.277,-.3:1.322,-.6:1.328,-.9:1.298,-1.2:1.225,-1.42:1.135,-1.62:1.026,-1.7:1.0},
-  ws={1.1:.80,.9:.775,.5:.68,.1:.61,-.4:.575,-1:.565,-1.5:.58,-2.1:.60}, cowl=.955, rg=-1.965, bpil=-.21, lampy=0, deckx=.60),
-'modely':dict(paint=(20,72,178),W=.96,AX=1.445,wheel=.358,arch=.402,clad=1,bot=.185,
-  top={2.4:.62,2.3:.735,2.2:.80,2.07:.845,1.85:.90,1.6:.95,1.3:1.0,1.0:1.038,.7:1.06,0:1.075,-1:1.11,-1.6:1.165,-1.95:1.195,-2.2:1.205,-2.33:1.215,-2.45:1.22},
-  nose={0:2.17,.18:2.235,.3:2.285,.45:2.318,.58:2.328,.7:2.315,.8:2.26,.95:2.13,1.3:1.9},
-  tail={0:2.2,.18:2.27,.32:2.36,.48:2.415,.62:2.423,.78:2.408,.87:2.365,1.0:2.33,1.1:2.32,1.19:2.345,1.3:2.35},
-  plan={2.4:.865,2.0:.925,1.44:.95,.8:.945,0:.95,-.8:.956,-1.44:.96,-1.9:.94,-2.4:.88},
-  sec={0:-.2,.17:-.105,.24:-.066,.34:-.045,.5:-.038,.64:-.02,.79:-.002,.86:0,.94:-.006,1.03:-.028,1.12:-.065,1.22:-.125,1.45:-.3},
+  crease={1.1:.36,.75:.375,-.23:.417,-1.0:.455}, k=[.40,.30,.17,.20,.075,.085,.055],
+  ws={1.1:.76,.95:.74,.75:.655,.5:.58,.2:.53,-.1:.505,-.5:.50,-1:.505,-1.5:.53,-2.1:.57},rg=-1.965),
+'modely':dict(paint=(20,72,178),W=.96,AX=1.445,wheel=.356,arch=.405,clad=1,bot=.185,mark=.012,
+  top={2.45:.68,2.36:.755,2.25:.80,2.07:.858,1.85:.91,1.6:.96,1.3:1.01,1.0:1.045,.7:1.06,0:1.075,-1:1.11,-1.6:1.165,-1.95:1.195,-2.2:1.205,-2.36:1.215,-2.45:1.22},
+  nose={0:2.17,.18:2.235,.25:2.33,.30:2.345,.36:2.30,.42:2.30,.47:2.345,.52:2.345,.6:2.32,.7:2.31,.76:2.28,.83:2.22,.95:2.1,1.3:1.9},
+  tail={0:2.2,.18:2.30,.32:2.40,.46:2.44,.56:2.43,.62:2.40,.78:2.40,.88:2.385,1.0:2.36,1.08:2.37,1.17:2.41,1.3:2.38},
+  plan={2.4:.865,2.0:.925,1.44:.95,.8:.94,0:.945,-.8:.952,-1.44:.96,-1.9:.94,-2.4:.88},
+  sec={0:-.2,.17:-.105,.24:-.05,.33:-.016,.42:-.002,.5:0,.6:-.012,.75:-.010,.86:-.004,.94:-.010,1.03:-.03,1.12:-.066,1.22:-.125,1.45:-.3},
   roof={1.2:.93,1.03:1.03,.8:1.165,.55:1.30,.3:1.418,.1:1.498,-.1:1.56,-.3:1.6,-.55:1.622,-.8:1.624,-1.1:1.607,-1.4:1.558,-1.65:1.488,-1.9:1.392,-2.1:1.295,-2.28:1.195,-2.45:1.08},
   gw={.9:.935,1.05:.885,1.2:.825,1.35:.755,1.5:.68,1.65:.59}, gz={1.1:.95,.7:.985,.2:1,-.9:1,-1.4:.98,-1.8:.925,-2.3:.82},
-  belt={.9:1.045,.4:1.062,-.4:1.085,-1.1:1.115,-1.9:1.165},
-  dlo={.86:1.05,.75:1.105,.55:1.215,.3:1.335,.05:1.425,-.25:1.485,-.6:1.497,-.95:1.483,-1.3:1.43,-1.55:1.355,-1.8:1.24,-1.93:1.155},
-  ws={1.1:.83,.9:.80,.5:.70,.1:.635,-.4:.60,-1:.59,-1.5:.605,-2.3:.64}, cowl=1.0, rg=-2.2, bpil=-.23, lampy=.115, deckx=.62)}
-name=sys.argv[1]; C=CARS[name]; K={k:curve(v) if isinstance(v,dict) else v for k,v in C.items()}
-W,AX=C['W'],C['AX']; Y=C['clad']; WH=C['wheel']; dy=C['lampy']
+  crease={1.1:.39,.75:.41,-.2:.45,-1.0:.49}, k=[.40,.30,.17,.20,.075,.085,.055],
+  ws={1.2:.80,1.05:.775,.81:.70,.5:.615,.2:.565,-.1:.545,-.6:.54,-1.2:.545,-1.6:.55,-2.3:.57},rg=-2.14)}
+name=sys.argv[1]; C=CARS[name]; HERE=os.path.dirname(os.path.abspath(__file__))
+if os.path.exists(f'{HERE}/fit-{name}.json') and not os.environ.get('NOFIT'):  # numbers measured from photos
+    for k,v in json.load(open(f'{HERE}/fit-{name}.json')).items(): C[k]={float(a):b for a,b in v.items()} if isinstance(v,dict) else v
+K={k:curve(v,k) if isinstance(v,dict) else v for k,v in C.items()}
+W,AX=C['W'],C['AX']; Y=C['clad']; WH=C['wheel']; dy=.115*Y
 def bow(x,z):
-    q=(np.abs(x)/W); return .40*q**2.9*step(.9,2.1,z), .30*q**3.0*step(-1.3,-2.2,z)
+    q=(np.abs(x)/W); return C['k'][0]*q**2.9*step(.9,2.1,z), C['k'][1]*q**3.0*step(-1.3,-2.2,z)
 def sdf(p,detail=True):
     x=np.abs(p[...,0]); y=p[...,1]; z=p[...,2]
     bf,br=bow(x,z); zz=z+bf-br
     q=x/W
     # height of the bonnet, sides and boot; raised wings over the front wheels
     hood=step(.7,1.2,z)
-    crown=.075*q**3.2*(1-hood)+hood*(.085*q**6-.028*g(x,.66,.17)*step(2.25,1.7,z)*1)
+    crown=C['k'][4]*q**3.2*(1-hood)+hood*(C['k'][5]*q**6-.028*g(x,.66,.17)*step(2.25,1.7,z)*1)
     t=K['top'](zz)-crown; d1=(y-t)/np.sqrt(1+K['top'].d(zz)**2)
     d2=(zz-K['nose'](y))/np.sqrt(1+K['nose'].d(y)**2); d3=(-zz-K['tail'](y))/np.sqrt(1+K['tail'].d(y)**2)
     hw=K['plan'](z)+K['sec'](y)
     for a in (AX,-AX):
         r=np.hypot(z-a,y-WH); hw=hw+.016*np.exp(-((r-C['arch']-.01)/.075)**2)*step(.1,.3,y)
-    hw=hw+.006*step(.0,-1.2,z)*g(y,.8+dy,.12)
+    yc=K['crease'](z); fade=step(1.12,.95,z)*step(-1.16,-.95,z); hw=hw+fade*(.012*np.exp(-(np.maximum(y-yc,0)/.07)**2)*(y>yc)+(.012-.034*step(0,.055,yc-y))*(y<=yc))
     d4=x-hw
     lo=smax(smax(d1,d4,.075),smax(d2,d3,.02),.07)
     lo=smax(lo,C['bot']+.05*step(1.9,2.25,z)+.06*step(-1.9,-2.35,z)-y,.05)
     # glass house
-    wb=.17*(x/.75)**2.2*step(-.2,.7,z); wr=.20*(x/.7)**2.4*step(-.9,-1.9,z); zg=z+wb-wr
-    e1=(y-(K['roof'](zg)-.055*(x/.6)**2.4))/np.sqrt(1+K['roof'].d(zg)**2)
+    wb=C['k'][2]*(x/.75)**2.2*step(-.2,.7,z); wr=C['k'][3]*(x/.7)**2.4*step(-.9,-1.9,z); zg=z+wb-wr
+    e1=(y-(K['roof'](zg)-C['k'][6]*(x/.6)**2.4))/np.sqrt(1+K['roof'].d(zg)**2)
     e4=(x-K['gw'](y)*K['gz'](z))*.92
-    gh=smax(smax(smax(e1,e4,.085),.72-y,.02),np.maximum(z-1.12,-2.2-z),.03)
+    gh=smax(smax(smax(e1,e4,.085),(.94 if Y else .80)-y,.02),np.maximum(z-1.12,-2.2-z),.03)
     d=smin(lo,gh,.045)
     # crease where the boot lid ends, and the bumper's lower grille
     if detail:
-        ap=smax(smax(np.abs(x)-(.555+.04*Y),np.abs(y-(.262+dy*.55))-.046,.02),1.9-z,.01); d=smax(d,-smax(ap,(K['nose'](y)-bf-.045)-z,.01),.008)
-        # number plate dip in the boot lid
-        pl=smax(np.abs(x)-.29,np.abs(y-(.745+dy))-.075,.03); d=np.where(z<-2,smax(d,-smax(pl,z+2.375+(.0 if not Y else .0),.01),.015),d)
+        ax,ay,ah=((.43,.405,.05) if Y else (.47,.275,.032)); ap=smax(smax(np.abs(x)-ax,np.abs(y-ay)-ah,.03),1.9-z,.01); d=smax(d,-smax(ap,(K['nose'](y)-bf-.06)-z,.01),.008)
+        pl=smax(np.abs(x)-(.17 if Y else .20),np.abs(y-(.50 if Y else .785))-.062,.03); d=np.where(z<-2,smax(d,-smax(pl,z+K['tail'](y)-.018-br,.01),.015),d)
     for a in (AX,-AX):
         r=np.hypot(z-a,y-WH); d=smax(d,-smax(r-C['arch'],.52-x,.01),.012)
     return d
@@ -129,111 +128,95 @@ def smoothpts(P,closed=True,n=12):
     P=np.array(P,float); 
     if closed: P=np.vstack([P,P[:1]])
     t=np.r_[0,np.cumsum(np.sqrt(np.linalg.norm(np.diff(P,axis=0),axis=1)))]; c=CubicSpline(t,P,bc_type='periodic' if closed else 'natural'); return c(np.linspace(0,t[-1],n*len(P)))[: -1 if closed else None]
+L3=dict( # spots measured from photos. (z, y) on the sides, (x, y) on the nose and tail, (x, z) on top
+ dlo=[(.90,.922),(.57,.937),(.28,.948),(-.06,.962),(-.25,.978),(-.52,1.0),(-.8,1.02),(-1.06,1.038),(-1.3,1.068),(-1.46,1.105),(-1.555,1.15),(-1.585,1.18),(-1.545,1.19),(-1.39,1.215),(-1.19,1.28),(-1.02,1.33),(-.82,1.365),(-.54,1.382),(-.36,1.375),(-.12,1.348),(.03,1.317),(.17,1.27),(.32,1.20),(.48,1.115),(.61,1.04),(.75,.965),(.84,.93)],
+ bp=[(-.335,1.42),(-.245,.93),(-.295,.93),(-.485,1.42)],qtr=[(-1.13,1.33),(-1.01,1.02)],
+ vent=[(1.135,.753),(1.05,.762),(.935,.772),(.955,.757),(1.03,.742),(1.075,.708)],
+ dF=[(.97,.915),(.965,.84),(.945,.75),(.935,.68),(.925,.53),(.89,.282)],dB=[(-.245,.985),(-.25,.90),(-.26,.82),(-.258,.70),(-.235,.56),(-.212,.50),(-.23,.42),(-.24,.297)],
+ dR=[(-1.335,1.075),(-1.335,.98),(-1.285,.87),(-1.19,.73),(-1.06,.60),(-.95,.48),(-.87,.37),(-.80,.33),(-.72,.31)],dS=[(.89,.282),(-.24,.297),(-.72,.31)],
+ hF=[(.05,.848),(-.05,.848),(-.095,.855),(-.16,.872),(-.165,.886),(-.125,.886),(-.09,.868),(.045,.861)],hR=[(-.95,.89),(-1.07,.90),(-1.16,.917),(-1.17,.932),(-1.125,.932),(-1.08,.914),(-.955,.904)],
+ lamp=[(2.212,.612),(2.17,.645),(2.09,.700),(2.01,.727),(1.93,.740),(1.80,.752),(1.71,.754),(1.775,.722),(1.84,.688),(1.92,.665),(2.01,.650),(2.09,.638),(2.165,.622)],
+ drl=[(2.165,.638),(2.10,.650),(2.045,.659),(2.03,.652),(1.96,.660),(1.90,.672),(1.84,.700),(1.75,.742)],
+ hood=[(0,2.235),(.30,2.208),(.42,2.165),(.50,2.08),(.56,1.86),(.62,1.6),(.68,1.3),(.725,1.0)],
+ fgap=[(1.71,.754),(1.62,.76),(1.555,.71)],bgap=[(-2.10,.84),(-2.10,.76),(-2.08,.67),(-2.05,.642),(-1.98,.628),(-1.76,.612)],
+ trunk=[(.60,.85),(.585,.77),(.565,.72),(.52,.692),(.44,.682),(0,.682)],
+ grille=[(-.36,.322),(.36,.322),(.45,.312),(.505,.285),(.585,.252),(.50,.236),(.30,.230),(-.30,.230)],
+ dif=[(0,.465),(.28,.46),(.47,.44),(.54,.42),(.58,.35),(.61,.27),(.66,.215),(.80,.15)],ref=[(.25,.443),(.47,.42),(.53,.40)],
+ tls=[(-1.845,.990),(-1.91,.93),(-1.97,.90),(-2.04,.86),(-2.10,.842),(-2.6,.842),(-2.6,.985),(-2.07,.978)],tlin=.36,cowl=.985)
+LY=dict(
+ dlo=[(.905,1.055),(.81,1.047),(.34,1.08),(-.28,1.118),(-.81,1.148),(-1.15,1.168),(-1.30,1.188),(-1.42,1.225),(-1.51,1.275),(-1.575,1.325),(-1.53,1.342),(-1.42,1.382),(-1.12,1.468),(-.81,1.52),(-.48,1.535),(-.10,1.524),(.12,1.495),(.34,1.42),(.58,1.302),(.76,1.18),(.88,1.075)],
+ bp=[(-.415,1.6),(-.345,1.05),(-.185,1.05),(-.295,1.6)],qtr=[(-1.22,1.5),(-1.20,1.1)],
+ vent=[(1.185,.853),(1.10,.858),(.962,.862),(1.0,.842),(1.06,.83),(1.115,.795)],
+ dF=[(.945,1.05),(.97,.98),(.965,.85),(.96,.72),(.96,.46),(.915,.255)],dB=[(-.27,1.115),(-.25,.94),(-.215,.71),(-.195,.53),(-.20,.39),(-.21,.28)],
+ dR=[(-1.355,1.20),(-1.345,1.09),(-1.29,1.0),(-1.28,.86),(-1.25,.79)],dS=[(.95,.262),(-.21,.29),(-.98,.31)],
+ hF=[(.05,.932),(-.08,.938),(-.15,.962),(-.155,.976),(-.105,.976),(-.05,.954),(.05,.950)],hR=[(-.96,.992),(-1.09,1.002),(-1.17,1.026),(-1.175,1.040),(-1.12,1.038),(-1.06,1.016),(-.96,1.008)],
+ lamp=[(2.215,.730),(2.15,.766),(2.05,.788),(1.94,.822),(1.85,.842),(1.95,.768),(2.07,.738),(2.15,.727)],
+ drl=[(2.20,.735),(2.13,.744),(2.05,.756),(1.97,.783),(1.90,.815)],
+ pod=[(1.955,.648),(2.09,.634),(2.215,.622),(2.165,.580),(2.08,.575),(1.985,.582)],
+ hood=[(0,2.235),(.30,2.21),(.44,2.175),(.52,2.09),(.58,1.9),(.64,1.65),(.70,1.3),(.745,1.03)],
+ fgap=[(1.85,.842),(1.76,.85),(1.68,.80)],bgap=[(-2.10,.96),(-2.10,.85),(-2.075,.75),(-2.0,.708),(-1.78,.682)],
+ trunk=[(.575,.96),(.58,.81),(.56,.60)],curt=[(.905,.58),(.90,.48),(.84,.35),(.69,.332),(.2,.315),(0,.312)],
+ grille=[(-.31,.452),(0,.470),(.31,.452),(.45,.415),(.53,.378),(.49,.348),(.2,.338),(-.31,.338)],
+ dif=[(0,.605),(.43,.60),(.55,.585),(.62,.53),(.73,.40),(.80,.365),(.96,.35)],ref=[(.42,.56),(.55,.55)],
+ tls=[(-1.87,1.118),(-1.95,1.055),(-2.02,1.01),(-2.09,.972),(-2.24,.970),(-2.6,.985),(-2.6,1.115),(-2.2,1.12)],tlin=-1,cowl=1.02)
 def paint(p):
-    x=np.abs(p[:,0]);y=p[:,1];z=p[:,2]; n,_=grad(p,2e-3); N=len(p); bf,br=bow(x,z)
-    col=np.tile(np.array(C['paint'],float)/255,(N,1)); al=np.ones(N)
+    x=np.abs(p[:,0]);y=p[:,1];z=p[:,2]; n,_=grad(p,2e-3); N=len(p); bf,br=bow(x,z); F=LY if Y else L3
+    base=np.array(C['paint'],float); col=np.tile(base/255,(N,1)); al=np.ones(N)
     def put(m,c,a=1.): col[m]=np.array(c)/255.; al[m]=a
-    def mul(k): col[:]*=k[:,None]
-    side=(n[:,0]>.45)
-    # soft shade where surfaces meet
+    def P(k,u,v,smooth=True): return poly(u,v,smoothpts(F[k],True,6) if smooth else F[k])
+    def G(m,u,v,k,w=.0026,smooth=True):
+        d=line(u,v,smoothpts(F[k],False,6) if smooth else F[k]); q=m&(d<w); put(q,(26,28,32)); q=m&(d>=w)&(d<w*2.6); col[q]*=.84
     ao=np.ones(N)
     for h in (.03,.08,.16): ao*=np.clip(.55+.45*sdf(p+n*h)/h,0,1)**.5
-    ao=np.clip(ao,.45,1); 
-    gap=lambda d,w=.0028:(d<w)
-    S=dy
-    # door gaps
-    gz=[]; X=0.02 if Y else 0
-    by=K['belt'](z)
-    dl=[[(.76+X,.94+S),(.80+X,.80+S),(.79+X,.55+S*.6),(.74+X,.30+S*.4)],[(-.205,1.0+S),(-.215,.80+S),(-.225,.3+S*.4)],[(-1.13-X*4,1.03+S),(-1.10-X*3,.86+S),(-1.02-X,.72+S),(-.95-X,.55+S),(-.90,.42+S*.5),(-.86,.30+S*.4)]]
-    d=np.minimum.reduce([line(z,y,smoothpts(l,False)) for l in dl]); d=np.minimum(d,line(z,y,[(.74+X,.30+S*.4),(-.86,.30+S*.4)]))
-    side2=(x>.6)&(n[:,0]>.3)
-    put(side2&gap(d,.003),(28,30,34)); m=side2&(d<.008)&(d>=.003); col[m]*=.86
-    # bumper gaps
-    fb=[[(1.80,.60+S),(1.86,.68+S),(1.85,.77+S)]]; rb=[[(-1.78,.62+S),(-1.90,.72+S),(-2.06,.80+S)]]
-    d=np.minimum(line(z,y,fb[0]),line(z,y,rb[0])); put(side2&gap(d,.0025),(40,42,46))
-    # bonnet gap
-    top=n[:,1]>.35
-    zz=z+bf
-    hood=line(x,zz,smoothpts([(0,2.205+.03*Y),(.35,2.203+.03*Y),(.52,2.17+.03*Y),(.66,2.0),(.735,1.7),(.77,1.3),(.785,.98)],False)); 
-    put(top&(y<1.05+S)&(z>.9)&gap(hood,.0026),(35,37,41)); m=top&(z>.9)&(hood<.007)&(hood>=.0026); col[m]*=.88
-    # boot gap
-    deck=n[:,1]>.5
-    dk=line(x,z,[(C['deckx'],C['rg']+.02),(C['deckx']+.06,-2.17),(C['deckx']+.075,-2.3)]); put((deck&(z<C['rg']))&gap(dk,.0026),(35,37,41))
-    rear=(z<-2.0)
-    # handles
-    for a in ((-.02,-.17),(-.84-X*2,-1.0-X*2)):
-        hd=np.maximum(np.abs(z-(a[0]+a[1])/2)-(a[0]-a[1])/2,np.abs(y-(.835+S+(.012 if a[0]<-.5 else 0)))-.0135)
-        put(side2&(hd<.003),(30,32,36)); base=np.array(C['paint'],float); put(side2&(hd<-.0005),base*.92+10*(not Y)*0); 
-        put(side2&(hd<-.0005)&(z<(a[0]+a[1])/2+.022)&(z>(a[0]+a[1])/2+.018),(60,62,66))
-    # small side camera
-    q=((z-1.02-X)/.055)**2+((y-(.80+S))/.013)**2; put(side2&(q<1),(18,19,22)); q=((z-1.0-X)/.012)**2+((y-(.80+S))/.009)**2; put(side2&(q<1),(70,80,100))
-    # ---- glass ----
-    up=K['dlo'](z); bl=K['belt'](z); zlo,zhi=min(C['dlo']),max(C['dlo'])
-    dd=np.maximum(np.maximum(y-up,bl-y)*.85,np.maximum(zlo+.03-z,z-zhi+.0)); g0=(x>.45)&(y>bl-.05)&(y<up+.05)&(n[:,0]>.35)&(z<zhi+.05)&(z>zlo-.05)
-    put(g0&(dd<.0135),(16,17,20)); 
-    gl=g0&(dd<-.004)&(np.abs(z-C['bpil']-(y-1.1-S)*-.06)>.047)
-    zc=-1.115-X*4.5; cp=np.abs(z-zc-(y-1.1-S)*.22); gl&=cp>.016
-    put(gl,(10,13,18),0.)
-    ed=g0&(dd<-.004)&(np.abs(np.abs(z-C['bpil']-(y-1.1-S)*-.06)-.047)<.002); put(ed,(45,47,52))
-    wx=K['ws'](z); zg=z+.17*(x/.75)**2.2*step(-.2,.7,z)*0
-    zf=C['cowl']-.20*(x/.72)**2.3; zr=C['rg']+.17*(x/.6)**2.6
-    dw=np.maximum(np.maximum(x-wx,z-zf),zr-z); g1=(y>.9+S)&(n[:,1]>.15)&(y>K['belt'](np.clip(z,-1.6,.8))+(-.04))
-    put(g1&(dw<.010),(14,15,18)); 
-    clear=g1&(dw<-.025-.02*(z>.2)); bars=(np.abs(z-.06+.0*x)<.05)|(np.abs(z+.62)<.045)
-    put(clear&~bars,(8,11,16),0.); 
-    put(g1&(np.abs(z+.6)<.0025)&(dw<.01),(50,52,58))
-    # wiper park line / cowl
-    put(top&(z<C['cowl']+.055-.20*(x/.72)**2.3)&(z>C['cowl']-.02-.20*(x/.72)**2.3)&(x<.74),(17,18,21))
-    # ---- lights in front ----
-    xf,yf=x,y-S
-    HL=smoothpts([(.470,.628),(.535,.690),(.64,.742),(.75,.782),(.84,.806),(.895,.795),(.905,.735),(.87,.675),(.78,.638),(.62,.612)])
-    front=(z>1.66)
-    h=poly(xf,yf,HL); hs=np.maximum(h,(1.66+.9*np.abs(y-S-.775)-z)*.8)
-    # from the side the lamp runs back to a point on the wing
-    sy=.735+.045*step(2.15,1.72,z)
-    L=front&(hs<0)
-    put(front&(hs<.0035),(26,28,32)); put(L&(hs<-.0),(38,41,48))
-    k=np.clip(-hs/.05,0,1); 
-    # inside: white hook light along the top and outer edge, round projectors
-    hook=L&(hs<-.007)&(hs>-.019)&((yf>.655+.33*(xf-.55))|(xf>.865))
-    pr=[(.640,.668,.030),(.735,.700,.034),(.825,.735,.031)]
-    for (cx,cy,r) in pr:
-        q=np.hypot(xf-cx,(yf-cy)); put(L&(q<r+.006),(120,128,140)); put(L&(q<r),(22,25,32)); put(L&(q<r*.72),(178,196,215)); put(L&(q<r*.45),(238,246,255))
-    put(hook,(255,255,255),.75) # .75 = glowing front light
-    # badge spot: a small plain oval
-    q=(x/.034)**2+((y-(.66+S))/.030)**2; put((z>2)&(q<1),(70,74,80)); put((z>2)&(q<.8),(198,203,210))
-    # nose crease, lower grille and fog lamps
-    nz=(z>1.95)
-    put(nz&(np.abs(y-(.565+S))<.0022)&(x<.47),(np.array(C['paint'])*.72))
-    a1=np.maximum(np.abs(x)-(.572+.04*Y),np.abs(y-(.262+S*.55))-.061); put(nz&(a1<.0),(15,16,19)); 
-    put(nz&(a1<0)&(np.abs(((y-(.262+S*.55))/.024)%1-.5)<.10),(42,44,49))
-    FG=smoothpts([(.625,.335),(.70,.345),(.80,.375),(.855,.41),(.862,.385),(.83,.31),(.76,.275),(.665,.268),(.625,.285)]); f=poly(xf,y-S*.75,FG); put((z>1.7)&(f<0),(18,19,22)); q=np.hypot((xf-.735)*1.,(y-S*.75-.32)*1.35); put((z>1.7)&(q<.034),(110,116,126)); put((z>1.7)&(q<.027),(226,234,242))
-    put((z>1.9)&(y<.195+S*.5),(20,21,24))
-    # ---- back lights: a C shape that wraps round the corner ----
-    TL=smoothpts([(.365,.985),(.50,1.005),(.66,1.012),(.80,1.0),(.89,.965),(.915,.90),(.90,.845),(.83,.815),(.70,.812),(.60,.822),(.575,.85),(.60,.885),(.56,.925),(.46,.950)])
-    yt=y-S; bk=(z<-1.98); t=poly(x,yt,TL); zcut=-(z+2.05); t=np.maximum(t,(z+2.02)*.9)
-    R=bk&(t<0); put(bk&(t<.004),(24,12,14)); put(R,(120,8,14)); 
-    cring=R&(t<-.008)&(t>-.030)&~((x<.66)&(yt<.915)&(yt>.86)); put(cring,(235,22,30),.5) # .5 = glowing back light
-    inner=R&(np.maximum(np.abs(x-.70)-.075,np.abs(yt-.862)-.012)<0); put(inner,(225,226,230))
-    # gap between boot lid and wing across the lamp
-    xs=C['deckx']+.075; put(bk&(np.abs(x-xs)<.0028)&(yt>.80),(24,18,20))
-    put(rear&(n[:,2]<-.4)&(np.abs(yt-.808+.0*x)<.0026)&(x<xs),(30,31,35))
-    # plate dip, reflectors and lower black part
-    pl=np.maximum(np.abs(x)-.285,np.abs(yt-.745)-.07); put(rear&(pl<0)&(n[:,2]<-.2),np.array(C['paint'])*.72)
-    put(rear&(np.maximum(np.abs(x)-.17,np.abs(yt-.808)-.008)<0),(20,21,24))
-    q=np.maximum(np.abs(x-.735)-.075,np.abs(y-(.44+S))-.011); put(rear&(q<0),(170,16,22))
-    dfy=.20+S*.6+(.165+S*.35)*step(-1.82,-2.22,z)+.03*step(.5,.8,x)*step(-2.1,-2.25,z); df=(z<-1.80)&(y<dfy); put(df,(23,24,27)); put(df&(np.abs((x/.14)%1-.5)<.03)&(y<dfy-.05)&(x<.5),(48,50,55))
-    # sills and dark underside
+    ao=np.clip(ao,.45,1); ao=np.where((z<-1.85)&(y>.55),np.maximum(ao,.93),ao); side=(x>.55)&(n[:,0]>.25); top=n[:,1]>.35
+    for k in ('dF','dB','dR'): G(side&(y<1.25),z,y,k)
+    G(side,z,y,'dS',smooth=False); G((z>1.5)&(x>.7),z,y,'fgap'); G((z<-1.7)&(x>.6),z,y,'bgap')
+    G(top&(y<1.12+dy)&(z>.9),x,z,'hood',.0028); G((z<-1.9)&(n[:,2]<-.25),x,y,'trunk')
+    put(side&(P('hF',z,y)<0),(16,17,20)); put(side&(P('hR',z,y)<0),(16,17,20))
+    v=P('vent',z,y,False); put(side&(v<.004),(52,55,61)); put(side&(v<0),(14,15,18))
+    # side windows
+    d=P('dlo',z,y); g0=(x>.45)&(n[:,0]>.1)&(y>.85+dy*.8); put(g0&(d<0),(15,16,19))
+    bd=poly(z,y,F['bp']); gl=g0&(d<-.017)&(bd>0)&(line(z,y,F['qtr'])>.008)&(z<.70); put(gl,(10,13,18),0.)
+    put(g0&(d<-.017)&(np.abs(bd)<.0022),(44,46,51)); put(g0&(np.abs(d+.0115)<.002),(30,32,36) if Y else (60,63,70))
+    # windscreen, roof and back window: one dark sheet of glass
+    wx=K['ws'](z); zf=F['cowl']-.17*(x/.72)**2.3; zr=C['rg']+.15*(x/.6)**2.6; dw=np.maximum(np.maximum(x-wx,z-zf),zr-z); g1=(y>.92+dy)&(n[:,1]>.12)&((d>.02)|(x<wx-.02))
+    put(g1&(dw<0),(14,15,18)); clear=g1&(dw<-.028)&~((np.abs(z-.02)<.05)|(np.abs(z+.72)<.05)); put(clear,(8,11,16),0.); put(g1&(np.abs(z+.70)<.0025)&(dw<0),(50,52,58))
+    put(top&(z<zf+.045)&(z>zf-.02)&(x<.76)&(z>.6)&((d>.02)|(x<.6)),(17,18,21))
+    # front lights
+    fr=(z>1.62)&(x>.40); h=P('lamp',z,y); put(fr&(h<.003),(24,26,30)); put(fr&(h<-.002),(30,33,39)); dl=line(z,y,smoothpts(F['drl'],False,6))
     if Y:
-        put((x>.6)&(y<.345-.02*step(-.8,.8,z)),(27,28,31))
+        for a0 in (2.0,2.045,1.955): put(fr&(h<-.012)&(np.hypot(z-a0,(y-.787-(2.0-a0)*.25)*1.3)<.014),(92,98,108))
+        put(fr&(h<-.0005)&(dl<.0085),(255,255,255),.75)
+        yb=.7415-.012*(x/.5)**2; bar=(z>1.95)&(x<.52); put(bar&(np.abs(y-yb)<.0135),(18,20,24)); put(bar&(np.abs(y-yb)<.0065),(255,255,255),.75)
+        q=(z>1.9)&(x>.45); f=P('pod',z,y); put(q&(f<0),(15,16,19)); put(q&(f<-.010)&(np.abs(((z-1.95)/.055)%1-.5)<.06),(52,56,63)); G((z>1.9)&(y<.60),x,y,'curt',.0022)
+    else:
+        for a0 in (1.90,1.965,2.03):
+            w=np.abs(z-a0+(y-.70)*.8); put(fr&(h<-.008)&(w<.022)&(y>.68),(96,103,114)); put(fr&(h<-.012)&(w<.011)&(y>.685),(190,204,220))
+        put(fr&(h<0)&(dl<.0068),(255,255,255),.75)
+    f=P('grille',x,y); nz=z>1.8; put(nz&(f<0),(13,14,17)); put(nz&(f<-.012)&(np.abs(((y-.2)/.022)%1-.5)<.10),(36,38,43))
+    put((z>1.7)&(y<(.272 if Y else .197)),(18,19,22))
+    # back lights
+    tl=P('tls',z,y,False); tin=F['tlin']+.10*np.clip((.985-y)/.14,0,1); t=tl if Y else np.maximum(tl,(tin-x)); bk=(z<-1.8)&(y>.6)
+    put(bk&(t<0),(17,17,20))
+    if Y:
+        rb=bk&(t<-.004)&(x<.69)&(n[:,2]<-.1); put(rb&(np.abs(y-1.069)<.0175),(70,8,12)); put(rb&(np.abs(y-1.069)<.0095),(235,20,28),.5)
+        q=poly(z,y,[(-2.005,1.072),(-2.115,1.076),(-2.105,1.032),(-2.055,1.032)]); put(bk&(x>.70)&(q<0),(225,22,30),.5)
+        put(bk&(t<-.004)&(x<.46)&(y<1.045)&(y>1.0),(26,27,31))
+    else:
+        put(bk&(t<-.006),(70,10,14)); put(bk&(t<-.010)&(t>-.028)&~((x<tin+.05)&(y>.88)&(y<.955)),(235,20,28),.5)
+        q=poly(z,y,[(-1.87,.978),(-1.93,.93),(-1.99,.945),(-2.05,.972)]); put(bk&(x>.68)&(q<0)&(t<-.006),(205,208,214))
+        put(bk&(np.abs(x-.605)<.0028)&(y>.84)&(y<1.0),(14,14,16))
+    dfx=np.interp(x,[a for a,_ in F['dif']],[b for _,b in F['dif']]); df=(z<-1.86)&(y<dfx); put(df,(21,22,25)); put(df&(y>dfx-.006),(40,42,47))
+    put(df&(line(x,y,F['ref'])<.0085),(205,18,26)); put(df&(np.abs((x/.16)%1-.5)<.02)&(y<.30+dy)&(x<.5),(42,44,49))
+    if not Y: put((z<-2)&(np.maximum(np.abs(x)-.20,np.abs(y-.785)-.062)<.004)&(n[:,2]<-.2),base*.80)
+    if Y:
+        put(side&(y<.283-.027*z-.004)&(np.abs(z)<1.6),(24,25,28)); put((x>.6)&(y<.36)&(z<-1.7),(24,25,28)); put((x>.7)&(y<.285)&(z>1.7),(24,25,28))
         for a in (AX,-AX):
-            r=np.hypot(z-a,y-WH); put((x>.6)&(r<C['arch']+.052)&(n[:,0]>.2)&(y<WH+.5),(27,28,31)); m=(x>.6)&(np.abs(r-C['arch']-.052)<.002)&(n[:,0]>.2); put(m,(12,12,14))
-    else: put((x>.6)&(y<.215),(24,25,28))
-    # wheel wells
+            r=np.hypot(z-a,y-WH); m=(x>.6)&(n[:,0]>.2)&(y<WH+.6); put(m&(r<.463),(27,28,31)); put(m&(np.abs(r-.463)<.0018),(10,10,12))
+    else: put((x>.6)&(y<.185),(22,23,26))
     for a in (AX,-AX):
-        r=np.hypot(z-a,y-WH); put((r<C['arch']+.004)&(x>.5)&((n[:,0]<.7)|(x<.62)),(12,12,14)); 
-    put(n[:,1]<-.75,(14,14,16)); 
-    col*=np.where(al>.9,ao,1)[:,None]
+        r=np.hypot(z-a,y-WH); put((r<C['arch']+.003)&(x>.5)&((n[:,0]<.7)|(x<.66)),(10,10,12))
+    put(n[:,1]<-.75,(14,14,16)); col*=np.where(al>.9,ao,1)[:,None]
     return np.clip(col,0,1),al
 # ---- pages of the picture: side, top, front, back; each looks along one axis ----
 SZ=int(2048*RES)
@@ -277,22 +260,25 @@ def bake(ss=2):
         img[y0:y0+h,x0:x0+w,:3]=rgb; img[y0:y0+h,x0:x0+w,3]=np.where((near>.4)&(near<.9),near,A)
     return img
 if __name__=='__main__':
-    os.makedirs('out',exist_ok=True)
     v,f,n=mesh(); print(name,'verts',len(v),'tris',len(f),'size',v.min(0),v.max(0))
     # each triangle takes the page it faces most; corners shared by two pages are doubled
     fn=n[f].mean(1); sc=np.stack([fn[:,0],fn[:,1]*1.05,fn[:,2]*1.1,-fn[:,2]*1.1],1); zc=v[f][:,:,2].mean(1); sc[:,2]=np.where(zc>1.2,sc[:,2],-9); sc[:,3]=np.where(zc<-1.3,sc[:,3],-9)
     yc=v[f][:,:,1].mean(1); sc[:,1]=np.where((yc<.55)|((yc<.9)&(zc<-2.2)),-9,sc[:,1]) # dips in the bumpers can't be seen from above
-    c=sc.argmax(1); names=['side','top','front','back']; mp={}; P=[];Nn=[];UV=[];F=[]
+    c=sc.argmax(1); names=['side','top','front','back']; tv=v[f]; well=np.zeros(len(f),bool) # wheel wells are plain black: one dark corner of the picture
+    for a in (AX,-AX):
+        dz,dy_=tv[:,:,2]-a,tv[:,:,1]-WH; r=np.hypot(dz,dy_); inward=(fn[:,2]*dz.mean(1)+fn[:,1]*dy_.mean(1))/np.maximum(r.mean(1),1e-6)
+        well|=(r<C['arch']+.012).all(1)&(tv[:,:,0].min(1)>.4)&((inward<-.45)|(tv[:,:,0].max(1)<.62)|(r<C['arch']-.004).all(1))
+    c[well]=4; mp={}; P=[];Nn=[];UV=[];F=[]
     for t,ch in zip(f,c):
         r=[]
         for i in t:
             k=(i,ch)
-            if k not in mp: mp[k]=len(P); P.append(v[i]); Nn.append(n[i]); UV.append(uvof(names[ch],v[i]))
+            if k not in mp: mp[k]=len(P); P.append(v[i]); Nn.append(n[i]); UV.append(uvof(names[ch],v[i]) if ch<4 else np.array([1-2/SZ,1-1.5/SZ]))
             r.append(mp[k])
         F.append(r)
     P,Nn,UV,F=map(np.array,(P,Nn,UV,F))
     if '--nobake' not in sys.argv:
-        img=bake(int(os.environ.get('SS','2'))); I_=Image.fromarray((img*255+.5).astype(np.uint8)); I_.save(f'out/{name}.png'); I_.save(f'out/{name}.webp',quality=90,method=6,exact=True,alpha_quality=100)
+        img=np.asarray(Image.open(f'out/{name}.png'),np.float32)/255 if os.environ.get('REUSE') else bake(int(os.environ.get('SS','2'))); img=img.copy(); img[-3:]=(.03,.03,.035,1); I_=Image.fromarray((img*255+.5).astype(np.uint8)); I_.save(f'out/{name}.png'); I_.save(f'out/{name}.webp',quality=90,method=6,exact=True,alpha_quality=100)
         A=img[...,3]; 
         # mark triangles that touch glass
         ij=np.clip((UV*SZ).astype(int),0,SZ-1); pts=[UV[F].mean(1)]+[UV[F[:,k]] for k in range(3)]+[(UV[F[:,k]]*.6+UV[F].mean(1)*.4) for k in range(3)]

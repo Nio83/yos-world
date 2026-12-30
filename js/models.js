@@ -137,24 +137,6 @@ function panel(b, pts, color, mid = [0, .9, 0]) { // flat panel, always facing o
 }
 const both = (b, pts, c, m) => { panel(b, pts, c, m); panel(b, pts.map(p => [-p[0], p[1], p[2]]), c, m); };
 function wheel(r, w, hub) { const b = new Build(); b.cyl(r, r, w, 20, '#1a1c22', 0, 0, 0, { rz: Math.PI / 2 }).cyl(r * .7, r * .7, w + .02, 8, hub, 0, 0, 0, { rz: Math.PI / 2 }); for (let i = 0; i < 4; i++) b.box(w + .04, r * 1.2, .06, '#2a2d38', 0, 0, 0, { rx: i * Math.PI / 4 }); return b.mesh(G.mats.metal); }
-G.makeTruck = (color = '#c9d0da') => { // front is +z
-  const g = new THREE.Group(), b = new Build(), W = 1.05, T = .76, dk = '#23262f', c2 = '#b4bcc8', M = [0, .95, 0];
-  both(b, [[W, .52, 2.72], [W, 1.12, 2.72], [W, 1.36, -2.75], [W, .62, -2.75], [W, .45, -2.0]], color, M);
-  panel(b, [[-W, .6, 2.82], [W, .6, 2.82], [W, 1.12, 2.72], [-W, 1.12, 2.72]], c2, M); panel(b, [[-W, .4, 2.6], [W, .4, 2.6], [W, .6, 2.82], [-W, .6, 2.82]], dk, M);
-  panel(b, [[-W, 1.12, 2.72], [W, 1.12, 2.72], [.98, 1.42, 1.62], [-.98, 1.42, 1.62]], color, M);
-  panel(b, [[-T, 2.0, .18], [T, 2.0, .18], [T, 1.98, -.35], [-T, 1.98, -.35]], '#181b22', M);
-  both(b, [[T, 1.98, -.35], [.9, 1.5, -2.75], [W, 1.36, -2.75], [W, 1.12, 2.72], [.98, 1.42, 1.62], [T, 2.0, .18]], c2, M);
-  panel(b, [[-T, 1.98, -.35], [T, 1.98, -.35], [.9, 1.5, -2.75], [-.9, 1.5, -2.75]], '#9aa3b0', M);
-  panel(b, [[-W, .62, -2.75], [W, .62, -2.75], [W, 1.36, -2.75], [.9, 1.5, -2.75], [-.9, 1.5, -2.75], [-W, 1.36, -2.75]], c2, M);
-  b.box(2.0, .16, 5.2, dk, 0, .42, 0); for (const z of [1.78, -1.72]) both(b, [[W + .015, .42, z + .72], [W + .015, .86, z + .52], [W + .015, 1.06, z + .28], [W + .015, 1.06, z - .28], [W + .015, .86, z - .52], [W + .015, .42, z - .72]], dk, M);
-  b.box(.01, .02, 1.6, '#7a828f', W + .012, 1.12, 0).box(.01, .02, 1.6, '#7a828f', -W - .012, 1.12, 0);
-  g.add(b.mesh(G.mats.metal)); const gl = new Build(); // dark glass, slightly outside the body panels
-  panel(gl, [[-.93, 1.46, 1.56], [.93, 1.46, 1.56], [.72, 2.012, .2], [-.72, 2.012, .2]], '#0e131c', M);
-  both(gl, [[.985, 1.43, 1.2], [.79, 1.93, .12], [.785, 1.9, -.4], [.93, 1.47, -1.15]], '#0e131c', M); g.add(gl.mesh(G.mats.metal, false));
-  const l = new Build(); l.box(1.96, .045, .05, '#ffffff', 0, 1.1, 2.75).box(1.9, .05, .04, '#ff2a35', 0, 1.33, -2.77); g.add(l.mesh(G.mats.glow, false));
-  g.wheels = [[1.0, 1.78], [-1.0, 1.78], [1.0, -1.72], [-1.0, -1.72]].map(p => { const w = wheel(.46, .32, '#565c69'); w.position.set(p[0], .46, p[1]); g.add(w); return w; });
-  g.userData.car = { speed: 21, seat: [0, .62, .2], len: 2.9, wid: 1.15, sound: 'ev', name: 'Cybertruck' }; return g;
-};
 G.makeFerrari = () => { // simple shape, replaced by the detailed model when it loads
   const g = new THREE.Group(), body = new THREE.Group(), b = new Build(), R = '#e0121b', R2 = '#c40d16', dk = '#1a1c22', W = .98, M = [0, .6, 0];
   both(b, [[W, .28, 2.2], [W, .58, 2.15], [W, .8, 1.2], [W, .74, .1], [W, .92, -1.2], [W, .86, -2.1], [W, .4, -2.15]], R, M);
