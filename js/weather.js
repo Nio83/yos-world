@@ -23,7 +23,7 @@ G.updateWeather = dt => {
 
 // ---------- My Album ----------
 G.ui.album = () => {
-  const S = G.save, n = o => Object.keys(o || {}).length, L = [...QUESTS.map(q => [q.icon, q.title, +G.isDone(q.id), 1]), ['📡', 'Saved the signal', +!!S.win, 1], ['💠', 'Sparks', S.sparks.length, 40], ['🪂', 'Glide loops', S.rings.length, G.courses.length], ['⛷️', 'Peak Ski', S.ski?.runs || 0, 1], ['🐟', 'Pond finds', n(S.fish), FISH.length], ['🧍', 'Pip rescues', S.pip, 5], ['🤝', 'Helped friends', S.helps || 0, 10], ['🧱', 'Bricks placed', G.bricks?.length || 0, 100], ['🌬️', 'Calm breaths', S.breaths || 0, 5], ['🎁', 'Gifts found', n(S.got), n(GIFTS)]];
+  const S = G.save, n = o => Object.keys(o || {}).length, L = [...QUESTS.map(q => [q.icon, q.title, +G.isDone(q.id), 1]), ['📡', 'Saved the signal', +!!S.win, 1], ['💠', 'Sparks', S.sparks.length, 40], ['🪂', 'Glide loops', S.rings.length, G.courses.length], ['⛷️', 'Peak Ski', S.ski?.runs || 0, 1], ['🏁', 'Race tracks won', n(S.race?.cup), 4], ['🐟', 'Pond finds', n(S.fish), FISH.length], ['🧍', 'Pip rescues', S.pip, 5], ['🤝', 'Helped friends', S.helps || 0, 10], ['🧱', 'Bricks placed', G.bricks?.length || 0, 100], ['🌬️', 'Calm breaths', S.breaths || 0, 5], ['🎁', 'Gifts found', n(S.got), n(GIFTS)]];
   const C = S.cave || {}, caveN = (C.gems?.length || 0) + (C.fossils?.length || 0) + (C.paints?.length || 0) + (C.chests?.length || 0); L.push(['🪨', 'Cave finds', caveN, 19]);
   const T = S.treetop || {}, treeN = (T.chests?.length || 0) + (T.acorns?.length || 0) + (T.nooks?.length || 0); L.push(['🌳', 'Treetop finds', treeN, 12]);
   const D = S.dinos || {}, dinoN = n(D.eggs) + n(D.dug) + n(D.chests) + n(D.met); L.push(['🦕', 'Dino finds', dinoN, 16]);
