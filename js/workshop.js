@@ -38,7 +38,7 @@
     else b.rbox(.22, .18, .34, .04, color, 0, .1, 0).cyl(.07, .07, .08, 8, '#2b2e38', -.08, .05, .12, { rz: Math.PI / 2 }).cyl(.07, .07, .08, 8, '#2b2e38', .08, .05, .12, { rz: Math.PI / 2 });
     return b.mesh();
   };
-  const makeBot = (cfg, scale = 1) => {
+  const makeBot = G.makeBot = (cfg, scale = 1) => {
     const g = new THREE.Group(), c = PAINT[cfg.color] || PAINT[2], dark = '#2b2e38', b = new Build();
     const body = BODIES[cfg.body]?.id || 'box', head = HEADS[cfg.head]?.id || 'round';
     if (body === 'round') b.ball(.42, 2, c, 0, .62, 0, { sy: 1.05 });
@@ -163,14 +163,14 @@
       D.organ = 2.8; [0, 2, 4, 5, 4, 2, 0].forEach((n, i) => G.later(i * .18, () => { G.sfx('note', n); D.wallGears.forEach(g => g.boost = 4); }));
       G.ui.toast('The gear organ sings!');
     });
-    const chute = new THREE.Group(); chute.position.set(0, 0, 4.6); g.add(chute);
+    const chute = new THREE.Group(); chute.position.set(5, 0, 4.6); g.add(chute);
     mesh(b => b.rbox(1.6, 1.5, 1.1, .08, '#8b4dff', 0, 1.15, 0).rbox(1.2, .18, .7, .05, '#2b2e38', 0, .55, .55).rbox(.9, .12, .5, .04, '#ffd23f', 0, .42, .85), 0, 0, 0, 0, chute);
-    G.addCol({ x: WX, z: 4.6, hx: .85, hz: .6, y0: -1, y1: 1.9, nostand: true });
+    G.addCol({ x: WX + 5, z: 4.6, hx: .85, hz: .6, y0: -1, y1: 1.9, nostand: true });
     D.chuteOut = [];
-    btn(0, 2.6, '#ffd23f', 'Toy chute', 'gift', () => {
+    btn(5, 2.6, '#ffd23f', 'Toy chute', 'gift', () => {
       if (D.chuteT > G.t) { G.ui.toast('The chute is still spinning!'); return; }
       D.chuteT = G.t + 4; whir(); G.sfx('pop');
-      const toy = toyBit(Math.floor(Math.random() * 3), COLS[Math.floor(Math.random() * COLS.length)]); toy.position.set(WX, .7, 5.5); toy.userData.life = 3.2; G.scene.add(toy); D.chuteOut.push(toy);
+      const toy = toyBit(Math.floor(Math.random() * 3), COLS[Math.floor(Math.random() * COLS.length)]); toy.position.set(WX + 5, .7, 5.5); toy.userData.life = 3.2; G.scene.add(toy); D.chuteOut.push(toy);
       const prize = 4 + (data().chuteN || 0) % 3; data().chuteN = (data().chuteN || 0) + 1; G.addBucks(prize); G.persist();
       G.ui.toast(`A wind-up toy popped out, plus ${prize} Yo Bucks!`); G.act1?.('cheer', 1.2);
     });
