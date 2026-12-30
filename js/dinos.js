@@ -62,8 +62,6 @@
     }
     const lm = lamp.mesh(G.mats.glow, false); g.add(lm); g.lamp = lm;
     if (glow) {
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(2.05, 24), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false }));
-      disc.position.set(0, 3.3, 0); g.add(disc); g.disc = disc;
       const lite = new THREE.PointLight(0xffc56a, 22, 18, 1.4); lite.position.set(0, 4.4, 1.4); g.add(lite); g.lite = lite;
     }
     return g;
@@ -189,7 +187,7 @@
 
     // return arch
     const back = stoneArch(true); back.position.set(0, dinoH(0, 24), 24); back.rotation.y = Math.PI; g.add(back); W.back = back;
-    W.things.push({ x: VX, z: 24, get y() { return dinoH(0, 24); }, r: 4.2, big: true, label: 'Go home', icon: 'door', act: () => G.leaveDinos() });
+    G.addPortal({ id: 'dinohome', parent: back, at: [0, 0, 0], w: 3.9, h: 5.9, x: VX, z: 24, y: dinoH(0, 24), a: Math.PI, col: ['#ffb43a', '#ff7a59', '#fff0a8'], things: W.things, when: () => G.dinos, go: () => G.leaveDinos() });
 
     // eggs in nests
     EGGS.forEach(([x, z], i) => {
@@ -302,7 +300,7 @@
 
   G.enterDinos = async () => {
     if (G.lock || G.dinos) return; const P = G.P; if (P.car) G.exitCar(); G.dropCarry?.(); G.walkTo = null; G.lock = true; G.ui.refresh(); G.hush();
-    G.sfx('door'); await G.ui.fade(true); await new Promise(r => setTimeout(r, 30)); if (!G.dinoW) buildValley();
+    await G.ui.fade(true); await new Promise(r => setTimeout(r, 30)); if (!G.dinoW) buildValley();
     const W = G.dinoW, D = data(); G.ui.hush?.(); G.mode = 'play';
     W.zb = G.zoneBounds; W.zf = G.zoneFloor; G.zoneBounds = p => { const lx = p.x - VX, d = Math.hypot(lx, p.z); if (d > 44) { const k = 44 / d; p.x = VX + lx * k; p.z *= k; } };
     G.zoneFloor = (x, z) => dinoH(x - VX, z);
@@ -316,10 +314,10 @@
 
   G.leaveDinos = async quick => {
     const W = G.dinoW; if (!G.dinos) return;
-    if (!quick) { G.lock = true; G.ui.refresh(); G.sfx('door'); await G.ui.fade(true); }
+    if (!quick) { G.lock = true; G.ui.refresh(); await G.ui.fade(true); }
     G.ui.bubble(null); G.dinos = null; G.inZone = false; if (W) { G.zoneBounds = W.zb; G.zoneFloor = W.zf; W.g.visible = false; }
     G.island.visible = true; G.zoneHub.visible = false;
-    const yaw = Math.atan2(-ARCH.x, -ARCH.z); G.teleport(ARCH.x + Math.sin(yaw) * 5.2, ARCH.z + Math.cos(yaw) * 5.2, yaw);
+    G.fromPortal('dino', 7);
     G.persist(); G.setGoal(); if (quick) { G.lock = false; G.ui.refresh(); return; }
     G.lock = false; G.ui.refresh(); await G.ui.fade(false); G.ui.toast('Back on Home Isle', 2.2);
   };
@@ -328,7 +326,7 @@
 
   G.updateDinos = dt => {
     const W = G.dinoW; if (!W || !G.dinos) return; G.dinos.t += dt;
-    if (W.back) { W.back.lamp.material.opacity = 1; if (W.back.disc) W.back.disc.material.opacity = .22 + Math.sin(G.t * 3) * .1; if (W.back.lite) W.back.lite.intensity = 16 + Math.sin(G.t * 4) * 4; }
+    if (W.back) { W.back.lamp.material.opacity = 1; if (W.back.lite) W.back.lite.intensity = 16 + Math.sin(G.t * 4) * 4; }
     if (W.volcano) W.volcano.material.opacity = .35 + Math.sin(G.t * 2.2) * .12;
     for (const p of W.pals) {
       p.t += dt * p.spd; const x = p.cx + Math.cos(p.t) * p.r, z = p.cz + Math.sin(p.t) * p.r, y = dinoH(x, z);
@@ -362,7 +360,7 @@
     for (let i = 0; i < 5; i++) { const a = yaw + 1.2 + i * .35; deco.cyl(.1, .14, 1.4, 5, '#3d7a32', Math.sin(a) * 4.2, .7, Math.cos(a) * 4.2); }
     const dm = deco.mesh(); dm.position.set(ARCH.x, y, ARCH.z); G.island.add(dm);
     G.dinoAt = { x: ARCH.x + Math.sin(yaw) * 3.4, z: ARCH.z + Math.cos(yaw) * 3.4, y };
-    G.things.push({ x: ARCH.x, z: ARCH.z, y, r: 4.6, big: true, first: true, label: 'Enter Valley!', icon: 'door', act: () => G.enterDinos() });
+    G.addPortal({ id: 'dino', parent: arch, at: [0, 0, 0], w: 3.9, h: 5.9, x: ARCH.x, z: ARCH.z, y, a: yaw, col: ['#35c26a', '#0f7f6a', '#ffd23f'], keepCar: true, go: () => G.enterDinos() });
 
     const live = G.liveThings; G.liveThings = () => G.dinos ? G.dinoThings() : live();
     const leave = G.leaveZone; G.leaveZone = async quick => { if (G.dinos) { await G.leaveDinos(quick); return; } return leave(quick); };

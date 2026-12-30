@@ -28,6 +28,8 @@ G.initInput = () => {
   addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return; keys[e.code] = 1; if (e.code === 'Space' && !e.repeat) { if (G.camMode === 'follow') { e.preventDefault(); G.jump(); } } if ((e.code === 'KeyE' || e.code === 'Enter') && document.activeElement?.tagName !== 'BUTTON' && !e.repeat) G.act?.(); });
   addEventListener('keyup', e => { keys[e.code] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 };
+// Forget the thumb that is on the stick, so it does not carry him on into the next place. He starts again with a new touch.
+G.dropStick = () => { if (stick) stick.kind = 'done'; stick = null; IN.x = IN.y = IN.run = 0; for (const k in keys) keys[k] = 0; el('stick').classList.remove('on'); el('knob').style.transform = ''; };
 const canMoveModes = { play: 1 };
 G.canMove = () => canMoveModes[G.mode] && !G.lock;
 function readInput() {
@@ -43,7 +45,7 @@ G.tap = (x, y) => {
   if (G.build) { G.buildTap(x, y); return; }
   if (G.placing) { const p = G.groundAt(x, y); if (p) G.placing.aim = p; return; }
   let best = null, bd = 62; for (const t of G.liveThings()) { if (t.noTap) continue; const s = G.screenPos(t.x, (t.y ?? G.floorAt(t.x, t.z, 99)) + 1, t.z); if (!s) continue; const d = Math.hypot(s[0] - x, s[1] - y); if (d < bd) { bd = d; best = t; } }
-  const p = G.P.pos; if (best && Math.hypot(best.x - p.x, best.z - p.z) < 40) { if (Math.hypot(best.x - p.x, best.z - p.z) < best.r) { best.act(); return; } if (!G.P.car) { G.walkTo = { x: best.x, z: best.z, thing: best, t: 0 }; G.marker(best.x, best.z); return; } }
+  const p = G.P.pos; if (best && Math.hypot(best.x - p.x, best.z - p.z) < 40) { if (best.auto) { if (!G.P.car) { G.walkTo = { x: best.x, z: best.z, t: 0 }; G.marker(best.x, best.z); return; } } else if (Math.hypot(best.x - p.x, best.z - p.z) < best.r) { best.act(); return; } if (!G.P.car) { G.walkTo = { x: best.x, z: best.z, thing: best, t: 0 }; G.marker(best.x, best.z); return; } }
   const q = G.groundAt(x, y); if (q && !G.P.car) { G.walkTo = { x: q.x, z: q.z, t: 0 }; G.marker(q.x, q.z); }
 };
 G.groundAt = (x, y) => { // step along the view ray until it goes below the floor
