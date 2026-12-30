@@ -283,7 +283,7 @@ G.camCave = (want, look) => {
 
 G.enterCave = async () => {
   if (G.lock || G.cave) return; const P = G.P, S = G.save, C = caveSave(); G.dropCarry?.(); if (P.car) G.exitCar(); G.walkTo = null; G.lock = true; G.ui.refresh(); G.hush();
-  G.sfx('door'); G.persist(); await G.ui.fade(true); await new Promise(r => setTimeout(r, 30)); if (!G.caveW) buildCaveWorld(); const W = G.caveW;
+  G.persist(); await G.ui.fade(true); await new Promise(r => setTimeout(r, 30)); if (!G.caveW) buildCaveWorld(); const W = G.caveW;
   G.ui.hush?.(); G.mode = 'play'; G.cave = { t: 0, cool: 1.2 }; G.inZone = true; G.island.visible = false; G.zoneHub.visible = false; W.g.visible = true; document.body.classList.add('cave');
   W.zb = G.zoneBounds; W.zf = G.zoneFloor; G.zoneBounds = p => {
     let x = p.x - CX, z = p.z; if (caveInside(x, z, .42)) return;
@@ -301,7 +301,7 @@ G.leaveCave = async quick => {
   const W = G.caveW, P = G.P; if (!G.cave) return; if (!quick) { G.lock = true; G.ui.refresh(); G.sfx('door'); await G.ui.fade(true); }
   G.ui.bubble(null); G.cave = null; G.inZone = false; if (W) { G.zoneBounds = W.zb; G.zoneFloor = W.zf; W.g.visible = false; W.lamp.visible = W.lamp2.visible = W.lamp3.visible = false; }
   G.island.visible = true; document.body.classList.remove('cave');
-  const m = PLACES.cave; G.teleport(m.x, m.z + 9.2, Math.PI); G.caveCool = G.t + 1.6; G.persist(); G.setGoal();
+  const m = PLACES.cave; G.teleport(m.x, m.z + 9.2, Math.PI); G.dropStick(); G.persist(); G.setGoal();
   if (quick) return; G.lock = false; G.ui.refresh(); await G.ui.fade(false);
 };
 
@@ -335,10 +335,9 @@ G.initCave = () => {
     b.ball(1.7, 0, '#7a6d60', s * 2.7, 1.2, -.15, { jitter: .16, sy: 1.2 }).ball(1.25, 0, '#6a5e52', s * 2.85, 2.65, -.2, { jitter: .14 });
     b.cyl(.18, .22, 3.5, 6, '#6a4a32', s * 1.95, 1.75, 1.05).box(.42, .18, .42, '#5a4030', s * 1.95, 3.45, 1.05);
   }
-  b.ball(1.9, 0, '#75685c', 0, 3.7, -.2, { jitter: .14, sy: .72 }).box(4.5, .32, .32, '#6a4a32', 0, 3.42, 1.05);
+  b.ball(1.9, 0, '#75685c', 0, 3.9, -.95, { jitter: .14, sy: .72 }).box(4.5, .32, .32, '#6a4a32', 0, 3.42, 1.05);
   b.box(3.6, 3.4, .22, '#120e0c', 0, 1.7, .28);
   g.add(b.mesh(G.mats.see));
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(1.7, 20), new THREE.MeshBasicMaterial({ color: 0x070605 })); hole.position.set(0, 1.7, .5); hole.scale.set(1.05, 1.22, 1); g.add(hole);
   for (const s of [-1, 1]) {
     const lb = new Build(); lb.cyl(.06, .07, 1.7, 6, '#5a4030', 0, .85, 0).box(.32, .38, .32, '#3a2a20', 0, 1.82, 0); const lamp = lb.mesh(); lamp.position.set(s * 2.55, 0, 1.85); g.add(lamp);
     const glow = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc56a })); glow.position.set(s * 2.55, 1.82, 1.85); g.add(glow);
@@ -352,9 +351,5 @@ G.initCave = () => {
   G.addCol({ x: m.x - 2.6, z: m.z, r: 1.2, y0: y - 1, y1: y + 3.5, nostand: true });
   G.addCol({ x: m.x + 2.6, z: m.z, r: 1.2, y0: y - 1, y1: y + 3.5, nostand: true });
   G.addCol({ x: m.x, z: m.z - .2, hx: 2.4, hz: .4, a: 0, y0: y + 2.7, y1: y + 4.6, nostand: true });
-  G.things.push({ x: m.x, z: m.z + 1.8, y, r: 3.4, label: 'Enter', icon: 'door', act: () => G.enterCave() });
-  G.ticks.push(() => {
-    if (G.inZone || G.lock || G.mode !== 'play' || G.P.car || G.t < (G.caveCool || 0)) return;
-    if (Math.hypot(G.P.pos.x - m.x, G.P.pos.z - (m.z + .4)) < 1.7) G.enterCave();
-  });
+  G.addPortal({ id: 'cave', parent: g, at: [0, 0, .62], w: 3.5, h: 3.25, x: m.x, z: m.z + .62, y, a: 0, col: ['#29c7c0', '#5a2fb0', '#e6a8ff'], keepCar: true, go: () => G.enterCave() });
 };

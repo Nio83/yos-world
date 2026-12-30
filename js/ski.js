@@ -195,12 +195,12 @@
   }
 
   const enter = G.skiPlay = async () => {
-    G.lock = true; G.ui.refresh(); G.ui.hush(); G.sfx('up'); await G.ui.fade(true); G.hush(); G.audioOn(); if (!S) { build(); makeUI(); }
+    G.lock = true; G.ui.refresh(); G.ui.hush(); await G.ui.fade(true); G.hush(); G.audioOn(); if (!S) { build(); makeUI(); }
     amb?.gain.setTargetAtTime(0, ac?.currentTime || 0, .2); ui$.classList.add('on'); G.skiOn = true; reset(); G.arcade = frame; await G.ui.fade(false);
   };
   const leave = G.skiLeave = async () => {
     G.persist(); await G.ui.fade(true); G.arcade = null; G.skiOn = false; ui$?.classList.remove('on', 'run'); el$('skiend')?.classList.remove('on'); G.lock = false; G.resize(); G.snapCam = true; G.ui.refresh();
-    if (G.skiAt) G.teleport(G.skiAt.x, G.skiAt.z + 3.2, Math.PI); await G.ui.fade(false); G.bucksChip?.();
+    if (G.skiAt) G.fromPortal('ski', 4.5, -Math.PI / 2); await G.ui.fade(false); G.bucksChip?.();
   };
 
   G.initSki = () => {
@@ -216,9 +216,9 @@
     g.add(b.mesh(G.mats.own));
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160; const c = cv.getContext('2d'); c.fillStyle = '#1d4f9a'; c.fillRect(0, 0, 512, 160); c.fillStyle = '#ffffff'; c.font = FONT(78, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PEAK SKI', 256, 86);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.PlaneGeometry(5.4, 1.7); for (const r of [0, Math.PI]) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: t })); m.position.set(0, 3.55, 1.6 + (r ? -.05 : .05)); m.rotation.y = r; g.add(m); }
-    g.position.set(s.x, s.y, s.z); g.rotation.y = 0; G.island.add(g);
+    g.position.set(s.x, s.y, s.z); g.rotation.y = Math.PI; /* the gate faces the top, where the ground is level with it */ G.island.add(g);
     G.ticks.push(() => { if (Math.random() < .05 && G.P.pos.distanceToSquared(g.position) < 1400) G.puff(s.x + (Math.random() - .5) * 4, s.y + .5, s.z + (Math.random() - .5) * 4, [0xffffff, 0xd7ecff], 1, { s: .35, up: 1.6, g: -.2, l: 1.4 }); });
-    G.addCol({ x: s.x, z: s.z, r: 3.3, y0: s.y - 1, y1: s.y + .3 }); G.things.push({ x: s.x, z: s.z, r: 6.6, label: 'Ski!', icon: 'up', act: enter });
+    G.addCol({ x: s.x, z: s.z, r: 3.3, y0: s.y - 1, y1: s.y + .3 }); G.addPortal({ id: 'ski', parent: g, at: [0, .2, 1.6], w: 4.75, h: 2.5, x: s.x, z: s.z - 1.6, y: s.y + .2, a: Math.PI, col: ['#5cc8ff', '#2f6bff', '#ffffff'], go: enter });
   };
 
   const ready = () => { if (!S) { build(); makeUI(); } };
