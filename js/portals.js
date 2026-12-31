@@ -14,6 +14,8 @@
     }`;
 
   // o: { id, parent, at: [x,y,z] inside the parent, w, h, x, z, y, a (which way it faces in the world), col: three colors, go, car, when }
+  // Gifts and bricks stay out of the doorways (the calculator stands on a wider round floor).
+  G.byPortal = (x, z, r) => L.some(o => Math.hypot(o.x - x, o.z - z) < r + (o.id === 'calc' ? 5 : 3));
   G.addPortal = o => {
     const m = o.m = new THREE.Mesh(new THREE.PlaneGeometry(o.w, o.h), new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, vertexShader: VS, fragmentShader: FS, uniforms: { uTime: U.uTime, uS: { value: new THREE.Vector2(o.w, o.h) }, uA: { value: 1 }, uNear: { value: 0 }, a: { value: new THREE.Color(o.col[0]) }, b: { value: new THREE.Color(o.col[1]) }, c: { value: new THREE.Color(o.col[2]) } } }));
     m.position.set(o.at[0], o.at[1] + o.h / 2, o.at[2]); m.renderOrder = 2; o.parent.add(m); o.dust = o.col.map(k => new THREE.Color(k).getHex()); o.last = null; L.push(o);
