@@ -122,6 +122,7 @@ const Jobs = (() => {
     for (const [k, w] of [['caveGoal', 'cave'], ['dinoGoal', 'dino'], ['cloudGoal', 'sky'], ['reefGoal', 'reef'], ['workshopGoal', 'shop']]) { const f = G[k]; G[k] = () => { f(); goal(w); }; }
     const sg = G.setGoal; G.setGoal = () => { sg(); if (G.inCanopy) goal('tree'); };
   };
+  G.jobTag = tag;
   return { JX, box: () => bar, mk, tag, glowDisc, stars, start, board, world, save, did, total };
 })();
 

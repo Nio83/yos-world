@@ -43,7 +43,7 @@ G.makeTV = (w = 2.4, ch = 0, feet = true) => {
 
 // ---------- People ----------
 const SKINS = ['#ffd9b8', '#f2c08f', '#d99a66', '#b0713f', '#7d4a2b'], HAIRC = ['#2a1c17', '#5a3520', '#a8692f', '#e8c25a', '#c1452c', '#3d63ff'], SHIRTS = ['#2f6bff', '#e8313a', '#ffc21f', '#1fb873', '#8b4dff', '#20232e'];
-const FEEL = { happy: [0, 'smile'], sad: [.35, 'frown'], scared: [.4, 'open'], mad: [-.45, 'flat'], surprised: [.1, 'open'], calm: [0, 'smile'], sick: [.3, 'wavy'], proud: [.05, 'smile'], worried: [.38, 'flat'] };
+const FEEL = { happy: [0, 'smile'], sad: [.35, 'frown'], scared: [.4, 'open'], mad: [-.45, 'flat'], surprised: [.1, 'open'], calm: [0, 'smile'], sick: [.3, 'wavy'], proud: [.05, 'smile'], worried: [.38, 'flat'], tired: [.22, 'flat'], yawn: [.3, 'open'] };
 G.makePerson = (o = {}) => {
   const skin = o.skin || SKINS[1], hair = o.hair || HAIRC[0], shirt = o.shirt || SHIRTS[0], pants = o.pants || '#2b3352', shoe = o.shoe || '#ffffff', g = new THREE.Group(), r = {};
   const joint = (x, y, z, fn, p) => { const j = new THREE.Group(); j.position.set(x, y, z); const b = new Build(); fn(b); j.add(b.mesh(o.mat)); (p || body).add(j); return j; };
@@ -90,12 +90,13 @@ G.animPerson = (P, dt) => {
     case 'hold': T.ax = T.bx = -1.35; break;
     default: G.MOVES?.[P.pose]?.(T, p, P); // dances and other moves, see js/moves.js
   }
+  if (P.tired && (P.pose === 'run' || P.pose === 'idle')) { const d = P.tired; T.bend += .24 * d; T.hx += .38 * d; T.ax = T.ax * (1 - .55 * d) - .2 * d; T.bx = T.bx * (1 - .55 * d) - .2 * d; T.hz += Math.sin(p * .5) * .07 * d; } // energy.js: shoulders down, arms hanging
   if (P.pose === 'idle') T.y = Math.sin(p) * .012;
   const q = T.q, to = (o, a, v) => { if (!Number.isFinite(o[a])) o[a] = 0; if (Number.isFinite(v)) o[a] += (v - o[a]) * q; }; // one bad number would hide the whole body for good
   to(r.legL.rotation, 'x', T.lx); to(r.legR.rotation, 'x', T.rx); to(r.armL.rotation, 'x', T.ax); to(r.armR.rotation, 'x', T.bx); to(r.armL.rotation, 'z', -T.az); to(r.armR.rotation, 'z', -T.bz);
   to(r.body.position, 'y', T.y); to(r.body.position, 'x', T.sx); to(r.body.rotation, 'x', T.bend); to(r.body.rotation, 'z', T.rz); to(r.body.rotation, 'y', r.body.rotation.y + angDiff(r.body.rotation.y, T.ry));
   to(r.head.rotation, 'x', T.hx - T.bend * .5); to(r.head.rotation, 'y', T.hy); to(r.head.rotation, 'z', T.hz);
-  P.blink -= dt; if (P.blink < 0) P.blink = 2 + Math.random() * 3; const e = P.blink < .12 ? .12 : 1; r.eyeL.scale.y = r.eyeR.scale.y = e;
+  P.blink -= dt; if (P.blink < 0) P.blink = 2 + Math.random() * 3; const e = P.blink < .12 || P.mood === 'yawn' ? .12 : P.tired && P.mood === 'tired' ? .55 : 1; r.eyeL.scale.y = r.eyeR.scale.y = e;
 };
 
 // ---------- Blip: a little TV that flies. His screen is how he helps. ----------
