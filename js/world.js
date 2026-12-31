@@ -297,7 +297,7 @@ function buildPlants() {
     const b = new Build(); kinds[k](b); const L = spots[k]; if (!L.length) continue;
     const m = new THREE.InstancedMesh(b.geo(), /rock/.test(k) ? G.mats.see : G.mats.leaf, L.length); m.castShadow = m.receiveShadow = true;
     L.forEach((p, i) => { m.setMatrixAt(i, M.compose(v.set(p[0], p[1], p[2]), q.setFromAxisAngle(up, p[4]), sv.setScalar(p[3]))); const t = .9 + r() * .2; m.setColorAt(i, col.setRGB(t, t, t * .97)); });
-    m.computeBoundingSphere(); G.island.add(m);
+    m.computeBoundingSphere(); G.island.add(m); if (k === 'bush') G.bushes = m;
   }
   // Grass and flowers. Small, so they are drawn in patches that hide when far away.
   const gb = new Build(); const blade = (x, z, a, h, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.06, 0, 0, .06, 0, 0, .05, h, .06], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.userData.smooth = true; gb.add(g, c, x, 0, z, { ry: a }); };
@@ -314,6 +314,8 @@ function buildPlants() {
   }
   for (const p of patches.values()) { const m = new THREE.InstancedMesh(p.geo, G.mats.grass, p.L.length); p.L.forEach((a, i) => m.setMatrixAt(i, M.compose(v.set(a[0], a[1], a[2]), q.setFromAxisAngle(up, a[4]), sv.setScalar(a[3])))); m.receiveShadow = false; m.computeBoundingSphere(); m.userData.c = [(p.cx + .5) * 34, (p.cz + .5) * 34]; G.island.add(m); G.patches.push(m); }
 }
+// Takes the bushes, grass and flowers away from a round spot, so something can stand there.
+G.mow = (x, z, r) => { const M = new THREE.Matrix4(); for (const m of [G.bushes, ...G.patches]) { let n = 0; for (let i = 0; m && i < m.count; i++) { m.getMatrixAt(i, M); const e = M.elements; if (Math.hypot(e[12] - x, e[14] - z) < r) { e[13] = -90; m.setMatrixAt(i, M); n++; } } if (n) m.instanceMatrix.needsUpdate = true; } };
 G.updatePatches = () => { const f = G.focus; for (const m of G.patches) m.visible = Math.hypot(m.userData.c[0] - f.x, m.userData.c[1] - f.z) < (G.lowGfx ? 45 : 85); };
 
 G.buildWorld = () => { G.island = new THREE.Group(); G.scene.add(G.island); buildHeights(); buildSky(); buildLand(); buildWater(); buildPlants(); };
