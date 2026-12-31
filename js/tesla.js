@@ -8,17 +8,18 @@ const TESLAS = {
 };
 for (const k in TESLAS) { const t = TESLAS[k].map = new THREE.Texture(), i = new Image(); i.onload = () => { t.image = i; t.needsUpdate = true; }; i.src = `cars/${k}.webp`; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
 // A small picture of the sky and the ground, so the paint and the glass have something to reflect.
-let carSky; const skyFor = () => {
-  if (carSky) return carSky; const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 32, 24), q = g.attributes.position, k = [], c = new THREE.Color(), hi = new THREE.Color(0x4a90dc), v = new THREE.Vector3(), sun = new THREE.Vector3(.45, .7, .4).normalize();
-  for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).normalize(); if (v.y > .03) { c.set(0xd6eaf8).lerp(hi, Math.min(1, v.y * 1.35)); const d = Math.max(0, v.dot(sun)); c.addScalar(2.5 * d ** 24); } else c.set(v.y > -.05 ? 0x5e7a4a : 0x6f8060); k.push(c.r, c.g, c.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(k, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); const p = new THREE.PMREMGenerator(G.R); carSky = p.fromScene(s, .02).texture; p.dispose(); g.dispose(); return carSky;
+const carSky = {}, skyFor = (low = 0x5e7a4a, far = 0x6f8060) => { // low and far: the ground's colors
+  if (carSky[low]) return carSky[low]; const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 32, 24), q = g.attributes.position, k = [], c = new THREE.Color(), hi = new THREE.Color(0x4a90dc), v = new THREE.Vector3(), sun = new THREE.Vector3(.45, .7, .4).normalize();
+  for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).normalize(); if (v.y > .03) { c.set(0xd6eaf8).lerp(hi, Math.min(1, v.y * 1.35)); const d = Math.max(0, v.dot(sun)); c.addScalar(2.5 * d ** 24); } else c.set(v.y > -.05 ? low : far); k.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(k, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); const p = new THREE.PMREMGenerator(G.R); carSky[low] = p.fromScene(s, .02).texture; p.dispose(); g.dispose(); return carSky[low];
 };
 // The body comes as one half; the other half is its mirror.
-const teslaGeo = k => {
-  const T = TESLAS[k]; if (T.geo) return T.geo; const B = Uint8Array.from(atob(TESLA_SHAPE[k]), c => c.charCodeAt(0)).buffer, [nv, ni, cut] = new Uint32Array(B, 0, 4); let o = 16; const P = new Int16Array(B, o, nv * 3); o += nv * 6; const N = new Int8Array(B, o, nv * 3); o += nv * 3 + nv * 3 % 2; const U = new Uint16Array(B, o, nv * 2); o += nv * 4; const I = new Uint16Array(B, o, ni);
+const teslaGeo = k => TESLAS[k].geo || (TESLAS[k].geo = halfToWhole(Uint8Array.from(atob(TESLA_SHAPE[k]), c => c.charCodeAt(0)).buffer));
+const halfToWhole = B => {
+  const [nv, ni, cut] = new Uint32Array(B, 0, 4); let o = 16; const P = new Int16Array(B, o, nv * 3); o += nv * 6; const N = new Int8Array(B, o, nv * 3); o += nv * 3 + nv * 3 % 2; const U = new Uint16Array(B, o, nv * 2); o += nv * 4; const I = new Uint16Array(B, o, ni);
   const p = new Float32Array(nv * 6), n = new Int8Array(nv * 6), u = new Uint16Array(nv * 4), side = (from, to) => { const r = []; for (let i = from; i < to; i += 3) r.push(I[i], I[i + 1], I[i + 2]); for (let i = from; i < to; i += 3) r.push(I[i] + nv, I[i + 2] + nv, I[i + 1] + nv); return r; };
   for (let i = 0; i < nv * 3; i++) { p[i] = P[i] / 1e4; n[i] = N[i]; p[i + nv * 3] = i % 3 ? p[i] : -p[i]; n[i + nv * 3] = i % 3 ? n[i] : -n[i]; } u.set(U); u.set(U, nv * 2);
-  const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.BufferAttribute(p, 3)); body.setAttribute('normal', new THREE.BufferAttribute(n, 3, true)); body.setAttribute('uv', new THREE.BufferAttribute(u, 2, true)); const glass = body.clone(); body.setIndex(side(0, ni)); glass.setIndex(side(cut, ni)); return T.geo = { body, glass };
+  const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.BufferAttribute(p, 3)); body.setAttribute('normal', new THREE.BufferAttribute(n, 3, true)); body.setAttribute('uv', new THREE.BufferAttribute(u, 2, true)); const glass = body.clone(); body.setIndex(side(0, ni)); glass.setIndex(side(cut, ni)); return { body, glass };
 };
 // Extra steps for the paint: dark plastic is dull, the back of the paint is black, and the lights can glow in any color.
 const carMat = (o, extra, key) => { const m = patchMat(new THREE.MeshStandardMaterial({ envMap: skyFor(), ...o }), {}), first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first(s, r); extra?.(s); }; m.customProgramCacheKey = () => 'tesla' + key; return m; };
@@ -29,10 +30,11 @@ const teslaPaint = (T, L) => carMat({ map: T.map, color: T.tone || 0xffffff, rou
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vLZ>1.62&&inkL>.6&&abs(diffuseColor.r-diffuseColor.b)<.35) totalEmissiveRadiance+=uLamp*step(LAMPLOW,inkL); if(vLZ<-1.9) totalEmissiveRadiance+=uTail*smoothstep(.35,.7,diffuseColor.r)*(1.-smoothstep(.03,.2,diffuseColor.g));');
   s.fragmentShader = s.fragmentShader.replaceAll('LAMPLOW', T.low || '.69');
 }, 'p' + T.metal);
-let teslaTire, plateTex;
+let teslaTire, plateTex; const tireMat = () => teslaTire || (teslaTire = patchMat(new THREE.MeshPhongMaterial({ color: 0x1b1c20, shininess: 10, specular: 0x181818 }), {}));
+const yoPlate = () => { if (!plateTex) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 256; c.height = 96; x.fillStyle = '#f6f8fb'; x.fillRect(0, 0, 256, 96); x.strokeStyle = '#1f55c9'; x.lineWidth = 8; x.strokeRect(6, 6, 244, 84); x.fillStyle = '#1b3f94'; x.font = '900 66px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('YO', 128, 72); plateTex = patchMat(new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), {}); plateTex.map.colorSpace = THREE.SRGBColorSpace; } return plateTex; };
 G.makeTesla = kind => {
   const T = TESLAS[kind], geo = teslaGeo(kind), g = new THREE.Group(), W = T.W;
-  const tire = teslaTire || (teslaTire = patchMat(new THREE.MeshPhongMaterial({ color: 0x1b1c20, shininess: 10, specular: 0x181818 }), {}));
+  const tire = tireMat();
   const glassMat = T.glass || (T.glass = carMat({ map: T.map, roughness: .05, metalness: 1, transparent: true, depthWrite: false }, s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'if(texture2D(map,vMapUv).a>.5) discard; diffuseColor=vec4(.17,.21,.27,.55+.28*smoothstep(.5,.95,vNY));').replace('#include <common>', '#include <common>\nvarying float vNY;'); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vNY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvNY=normal.y;'); }, 'g'));
   const L = { uLamp: { value: new THREE.Color(.55, .58, .6) }, uTail: { value: new THREE.Color(.5, .02, .03) } }, paint = teslaPaint(T, L); paint.side = THREE.DoubleSide; g.lamps = { lamp: L.uLamp.value, tail: L.uTail.value };
   const body = new THREE.Mesh(geo.body, paint), glass = new THREE.Mesh(geo.glass, glassMat); body.castShadow = body.receiveShadow = true; glass.renderOrder = 2; g.add(body, glass);
@@ -46,8 +48,7 @@ G.makeTesla = kind => {
   for (const x of [-.38, .38]) b.rbox(.5, .14, .52, .06, '#eceef2', x, seat, -.12).rbox(.5, .6, .14, .06, '#eceef2', x, seat + .33, -.42, { rx: -.2 }).rbox(.27, .16, .1, .045, '#eceef2', x, seat + .68, -.52);
   b.rbox(1.24, .14, .5, .06, '#eceef2', 0, seat, -1.02).rbox(1.24, .5, .14, .06, '#eceef2', 0, seat + .26, -1.32, { rx: -.28 }).rbox(1.5, .1, .4, .04, '#1c2027', 0, by - .1, .56).rbox(1.46, .03, .05, .01, '#b98d64', 0, by - .08, .36).rbox(.2, .12, .8, .03, '#1c2027', 0, seat + .02, .1);
   b.cyl(.165, .165, .028, 20, '#20242d', .38, by - .06, .28, { rx: 1.15 }); g.add(b.mesh(G.mats.metal)); const sc = new Build(); sc.rbox(.36, .22, .02, .008, '#8ecbff', 0, by + .03, .38, { rx: -.12 }); g.add(sc.mesh(G.mats.glow, false));
-  if (!plateTex) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 256; c.height = 96; x.fillStyle = '#f6f8fb'; x.fillRect(0, 0, 256, 96); x.strokeStyle = '#1f55c9'; x.lineWidth = 8; x.strokeRect(6, 6, 244, 84); x.fillStyle = '#1b3f94'; x.font = '900 66px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('YO', 128, 72); plateTex = patchMat(new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }), {}); plateTex.map.colorSpace = THREE.SRGBColorSpace; }
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(.31, .116), plateTex); plate.rotation.y = Math.PI; plate.position.set(0, ...T.plate); g.add(plate);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(.31, .116), yoPlate()); plate.rotation.y = Math.PI; plate.position.set(0, ...T.plate); g.add(plate);
   const wg = T.wheelGeo || (T.wheelGeo = teslaWheel(T, kind)); g.wheels = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, z]) => { const w = new THREE.Group(), t = new THREE.Mesh(wg.tire, tire), f = new THREE.Mesh(wg.face, G.mats.metal); t.castShadow = true; f.rotation.y = x > 0 ? 0 : Math.PI; w.add(t, f); w.position.set(x * (W - .135), T.wheel, z * T.ax); g.add(w); return w; });
   g.userData.car = { speed: T.speed, seat: [.38, seat - .5, -.1], len: T.L + .05, wid: W + .1, sound: 'ev', name: T.name, fit: T.fit }; g.userData.tick = dt => { paint.envMapIntensity = glassMat.envMapIntensity = coat.envMapIntensity = Math.min(1, (G.hemi?.intensity ?? 1.7) / 1.7); showTick(g, dt); }; return g;
 };

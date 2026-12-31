@@ -37,6 +37,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/shop.js` | Yo Bucks, the Yo Shop, and the things only it sells |
 | `js/tesla.js` | The Tesla Model 3 and Model Y, and their light show |
 | `js/tesla-shape.js`, `cars/` | Their body shapes and painted details, made by `tools/cars/make.py` and `pack.py`. The `fit-*.json` files hold curves measured from photos of the real cars |
+| `js/realcars.js` | Toyota Camry 2010, Toyota Prius, Kia Soul, Kia Rio and two Dodge Challengers: wheels, mirrors, insides, paint and shop entries. Their shapes (`cars/*.bin`) load when first needed. The curves and the painted details are in `tools/cars/shapes.py` and `details.py`; run `make.py NAME 11000` for each, then `pack.py`. `cars/*-shop.webp` are the shop pictures |
 | `js/cybertruck.js` | The Cybertruck. Its corners were measured from photos too |
 | `js/weather.js` | Rain, snow on the peak, rainbows, and My Album |
 | `js/home.js` | Painting the house, and the quest pictures on its wall |
