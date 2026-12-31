@@ -2,7 +2,7 @@
 
 python tools/voice/sounds.py MODEL.onnx VOICES.bin
 """
-import ctypes, os, subprocess, sys
+import ctypes, os, re, subprocess, sys
 import numpy as np, soundfile as sf
 import espeakng_loader
 from kokoro_onnx import Kokoro
@@ -15,6 +15,9 @@ MOANS = [('oh-no', 'Oh, no.'), ('oh-boy', 'Oh, boy.'), ('gee-golly', 'Oh, gee go
          ('stand-back', 'Everybody, stand back!'), ('mommy', 'I want my mommy!'), ('compute', 'This does not compute!'), ('rumble', 'My tummy is rumbling!'), ('green', 'Am I turning green?'),
          ('buttons', 'Uh oh. My buttons, feel funny.'), ('numbers', 'Oh no. I think I ate too many numbers.'), ('bucket', 'Does anyone have a bucket? A big one?'), ('flip-flops', 'My batteries are doing flip flops.'),
          ('googly', 'Great googly moogly, here it comes!'), ('last-seven', "I knew I shouldn't have had that last seven."), ('overload', 'Error, error, tummy overload!'), ('decimal', 'Hold my decimal point.'), ('pickles', 'Oh sweet pickles, not the coins again.'), ('mama', 'Mama calculator warned me about this.')]
+
+# What he shouts when Yo is right: silly-1.mp3 and so on, in the order of the game's list, SILLY in js/calc.js.
+SILLY = re.findall(r"'([^']+)'", re.search(r"const SILLY = \[(.*?)\];", open(os.path.join(OUT, '../js/calc.js'), encoding='utf8').read())[1])
 
 
 def save(name, a, rate, extra='anull'):
@@ -34,11 +37,11 @@ def heave(K, name, voice, ph):
     save(name, np.concatenate([gasp, a]), r, 'highpass=f=220,equalizer=f=900:t=q:w=1:g=5')
 
 
-def robot(name, text, sad=False):
+def robot(name, text, sad=False, glad=False):
     L = ctypes.CDLL(espeakng_loader.get_library_path()); rate = L.espeak_Initialize(2, 0, espeakng_loader.get_data_path().encode(), 0); parts = []
     CB = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.POINTER(ctypes.c_short), ctypes.c_int, ctypes.c_void_p)
     cb = CB(lambda w, n, e: (parts.append(np.ctypeslib.as_array(w, (n,)).copy()) if w and n else None, 0)[1]); L.espeak_SetSynthCallback(cb); L.espeak_SetVoiceByName(b'en-us')
-    for k, v in ((1, 100 if sad else 125), (3, 56 if sad else 45), (4, 70 if sad else 0), (2, 100)): L.espeak_SetParameter(k, v, 0)  # speed, pitch, no ups and downs, volume
+    for k, v in ((1, 100 if sad else 112 if glad else 125), (3, 56 if sad else 60 if glad else 45), (4, 70 if sad else 75 if glad else 0), (2, 100)): L.espeak_SetParameter(k, v, 0)  # speed, pitch, ups and downs, volume
     b = text.encode(); L.espeak_Synth(b, len(b) + 1, 0, 1, 0, 1, None, None); L.espeak_Synchronize(); a = trim(np.concatenate(parts).astype(float) / 32768); t = np.arange(len(a)) / rate
     if sad:  # a shaky voice that sinks at the end
         n = int(len(a) * 1.05); speed = (1 + .028 * np.sin(2 * np.pi * 6.5 * np.arange(n) / rate)) * np.linspace(1.04, .9, n); a = np.interp(np.cumsum(speed), np.arange(len(a)), a, right=0); a = trim(a); t = np.arange(len(a)) / rate; a = a * (.88 + .12 * np.sin(2 * np.pi * 6.5 * t + 1))
@@ -50,3 +53,4 @@ if __name__ == '__main__':
     for h in HEAVES: heave(K, *h)
     for x in ROBOT: robot(*x)
     for x in MOANS: robot(*x, sad=True)
+    for i, t in enumerate(SILLY, 1): robot(f'silly-{i}', t, glad=True)
