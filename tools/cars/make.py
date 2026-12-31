@@ -1,4 +1,4 @@
-# Sculpts the two Teslas from smooth curves, bakes their paint details, writes out/<name>.bin + .png
+# Sculpts the two Teslas (here) and the five cars in shapes.py from smooth curves, bakes their paint details, writes out/<name>.bin + .png
 import numpy as np, sys, struct, json
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.ndimage import gaussian_filter
@@ -40,11 +40,13 @@ CARS={
   gw={.9:.935,1.05:.885,1.2:.825,1.35:.755,1.5:.68,1.65:.59}, gz={1.1:.95,.7:.985,.2:1,-.9:1,-1.4:.98,-1.8:.925,-2.3:.82},
   crease={1.1:.39,.75:.41,-.2:.45,-1.0:.49}, k=[.40,.30,.17,.20,.075,.085,.055],
   ws={1.2:.80,1.05:.775,.81:.70,.5:.615,.2:.565,-.1:.545,-.6:.54,-1.2:.545,-1.6:.55,-2.3:.57},rg=-2.14)}
-name=sys.argv[1]; C=CARS[name]; HERE=os.path.dirname(os.path.abspath(__file__))
+from shapes import SHAPES,make_sdf
+import details
+name=sys.argv[1]; REAL=name in SHAPES; C=SHAPES[name] if REAL else CARS[name]; HERE=os.path.dirname(os.path.abspath(__file__))
 if os.path.exists(f'{HERE}/fit-{name}.json') and not os.environ.get('NOFIT'):  # numbers measured from photos
     for k,v in json.load(open(f'{HERE}/fit-{name}.json')).items(): C[k]={float(a):b for a,b in v.items()} if isinstance(v,dict) else v
 K={k:curve(v,k) if isinstance(v,dict) else v for k,v in C.items()}
-W,AX=C['W'],C['AX']; Y=C['clad']; WH=C['wheel']; dy=.115*Y
+W,AX=C['W'],C['AX']; Y=C.get('clad',0); WH=C['wheel']; dy=.115*Y
 def bow(x,z):
     q=(np.abs(x)/W); return C['k'][0]*q**2.9*step(.9,2.1,z), C['k'][1]*q**3.0*step(-1.3,-2.2,z)
 def sdf(p,detail=True):
@@ -79,7 +81,7 @@ def sdf(p,detail=True):
 def grad(p,e=1.5e-3):
     n=np.stack([sdf(p+np.eye(3)[i]*e)-sdf(p-np.eye(3)[i]*e) for i in range(3)],-1); return n/(np.linalg.norm(n,axis=-1,keepdims=True)+1e-12), np.linalg.norm(n,axis=-1)/(2*e)
 def mesh():
-    h=float(os.environ.get('H','.0125')); xs=np.arange(-h*2.5,1.02,h); ys=np.arange(.08,1.7,h); zs=np.arange(-2.5,2.42,h)
+    h=float(os.environ.get('H','.0125')); xs=np.arange(-h*2.5,1.02,h); ys=np.arange(.08,YR[1]+.05 if REAL else 1.7,h); zs=np.arange(ZR[0]-.06,ZR[1]+.06,h) if REAL else np.arange(-2.5,2.42,h)
     V=np.empty((len(xs),len(ys),len(zs)),np.float32)
     for i,xx in enumerate(xs):
         yy,zz=np.meshgrid(ys,zs,indexing='ij'); V[i]=sdf(np.stack([np.full_like(yy,xx),yy,zz],-1))
@@ -106,6 +108,13 @@ def mesh():
             if V[a][0]>=0: q.append(a)
             if V[a][0]*V[b][0]<0: q.append(mid(a,b))
         for i in range(1,len(q)-1): F2.append([q[0],q[i],q[i+1]])
+    if REAL: # corners near the rim of a wheel arch go exactly onto the rim, so it is a clean circle
+        v=np.array(V)
+        for a in (AX,-AX):
+            r=np.hypot(v[:,2]-a,v[:,1]-WH); i=np.nonzero((np.abs(r-C['arch'])<.013)&(v[:,0]>.6)&(v[:,1]>.2))[0]; k=(C['arch']+.004)/r[i]; q=np.stack([np.full(len(i),1.1),WH+(v[i,1]-WH)*k,a+(v[i,2]-a)*k],1); o=np.stack([q[:,0],WH+(q[:,1]-WH)*1.05,a+(q[:,2]-a)*1.05],1)
+            for _ in range(80): o[:,0]-=np.clip(sdf(o)*.8,-.01,.1)
+            near=v[i,0]>o[:,0]-.022; v[i[near]]=np.stack([o[:,0]-.002,q[:,1],q[:,2]],1)[near]
+        V=list(map(tuple,v))
     v=np.array(V); f=np.array(F2); used=np.unique(f); mp_=np.zeros(len(v),int); mp_[used]=np.arange(len(used)); v=v[used]; f=mp_[f]
     fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); a=np.linalg.norm(fn,axis=1); f=f[a>1e-9]
     n,_=grad(v+[1e-4,0,0]); n[v[:,0]==0,0]=0; n/=np.linalg.norm(n,axis=1,keepdims=True)
@@ -223,6 +232,10 @@ SZ=int(2048*RES)
 CH={'side':(0,0,2048,680),'top':(0,684,2048,440),'front':(0,1128,1000,916),'back':(1048,1128,1000,916)}
 CH={k:tuple(int(a*RES) for a in v) for k,v in CH.items()}
 YR=(.10,1.68); ZR=(-2.46,2.38); XR=(-.01,1.0)
+GLASSY=.98
+if REAL: # one of the five cars in shapes.py: its own shape and its own paint
+    YR,ZR=C['YR'],C['ZR']; XR=(-.04,1.0); GLASSY=.5; # XR: room past the middle, so the far-away picture never shows a line there
+    sdf=make_sdf(C,K,smax,smin,step,details.extras(name,C,K,globals()))[0]; paint=details.make_paint(name,C,K,globals(),sdf,grad)
 def uvof(ch,p):
     x0,y0,w,h=CH[ch]; X,Yy,Z=p[...,0],p[...,1],p[...,2]
     a={'side':(Z-ZR[0])/(ZR[1]-ZR[0]),'top':(Z-ZR[0])/(ZR[1]-ZR[0])}.get(ch,(X-XR[0])/(XR[1]-XR[0]))
@@ -236,7 +249,7 @@ def strip(job):
         else: P[...,0]=XR[0]+a*(XR[1]-XR[0])
         if ch=='top': P[...,0]=XR[0]+b*(XR[1]-XR[0])
         else: P[...,1]=YR[0]+b*(YR[1]-YR[0])
-        ax,s,st={'side':(0,-1,1.05),'top':(1,-1,1.75),'front':(2,-1,2.42),'back':(2,1,-2.52)}[ch]
+        ax,s,st={'side':(0,-1,1.05),'top':(1,-1,1.75),'front':(2,-1,ZR[1]+.04),'back':(2,1,ZR[0]-.06)}[ch]
         P[...,ax]=st; P=P.reshape(-1,3); end={'side':-.05,'top':.1,'front':0,'back':0}[ch]; live=np.ones(len(P),bool)
         for _ in range(90):
             i=np.nonzero(live)[0]
@@ -257,7 +270,9 @@ def bake(ss=2):
     for ch,(x0,y0,w,h) in CH.items():
         c4,hit=got[ch]; idx=distance_transform_edt(~hit,return_distances=False,return_indices=True); c4=c4[idx[0],idx[1]]
         pm=c4.reshape(h,ss,w,ss,4); rgb=pm[...,:3].mean((1,3)); A=pm[...,3].mean((1,3)); near=c4[ss//2::ss,ss//2::ss,3]
-        img[y0:y0+h,x0:x0+w,:3]=rgb; img[y0:y0+h,x0:x0+w,3]=np.where((near>.4)&(near<.9),near,A)
+        img[y0:y0+h,x0:x0+w,:3]=rgb; img[y0:y0+h,x0:x0+w,3]=A if REAL else np.where((near>.4)&(near<.9),near,A)
+    if REAL: # no empty gaps between the pages
+        i=distance_transform_edt(img.sum(2)==0,return_distances=False,return_indices=True); img=img[i[0],i[1]]
     return img
 if __name__=='__main__':
     v,f,n=mesh(); print(name,'verts',len(v),'tris',len(f),'size',v.min(0),v.max(0))
@@ -283,7 +298,7 @@ if __name__=='__main__':
         # mark triangles that touch glass
         ij=np.clip((UV*SZ).astype(int),0,SZ-1); pts=[UV[F].mean(1)]+[UV[F[:,k]] for k in range(3)]+[(UV[F[:,k]]*.6+UV[F].mean(1)*.4) for k in range(3)]
         gl=np.zeros(len(F),bool)
-        for q in pts: u=np.clip((q*SZ).astype(int),0,SZ-1); gl|=A[u[:,1],u[:,0]]<.98
+        for q in pts: u=np.clip((q*SZ).astype(int),0,SZ-1); gl|=A[u[:,1],u[:,0]]<GLASSY
         F=np.vstack([F[~gl],F[gl]]); cut=int((~gl).sum())
     else: cut=len(F)
     assert len(P)<65536
