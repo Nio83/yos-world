@@ -47,7 +47,7 @@
     oops: { m: null, n: 'Professor Oops', robot: true, help: 'Oops! My brain is broken again!', thanks: 'Oh! So that is the answer! Beep boop!', tell: (v, p) => [speakEq(p, p.bad), 'That is wrong!', 'What is it really?'] },
   };
   const WORD = { '+': 'plus', '−': 'minus', '÷': 'divided by' };
-  function speakEq(p, r) { const s = MATH[p.m].sign; return s === '×' ? `${p.v[0]} times ${p.v[1]}${r === p.ok ? '' : ','} is ${r}.` : p.m === 'more' ? `${p.v[1]}, plus ${p.ok}, is ${r}.` : `${p.v[0]}, ${p.v.slice(1).map(n => `${WORD[s]} ${n}`).join(', ')}, is ${r}.`; }
+  function speakEq(p, r) { const s = MATH[p.m].sign; return s === '×' ? `${p.v[0]} times ${p.v[1]}${r === p.ok ? '' : ','} is ${r}.` : p.m === 'more' ? `${p.v[1]}, plus ${p.ok}, is ${p.v[0]}.` : `${p.v[0]}, ${p.v.slice(1).map(n => `${WORD[s]} ${n}`).join(', ')}, is ${r}.`; }
   const eq = p => p.m === 'more' ? `${p.v[1]} + ? = ${p.v[0]}` : `${p.v.join(` ${MATH[p.m].sign} `)} = ?`, eqDone = p => eq(p).replace('?', p.ok);
   const bold = s => esc(s).replace(/\d+/g, b_('$&'));
   function problem(kind, easy) {
