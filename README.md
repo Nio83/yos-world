@@ -34,6 +34,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/workshop.js` | The secret toy and robot workshop: machines, a mini robot builder, and hidden parts |
 | `js/jobs.js` | Jobs: the character in each world, the three jobs with three levels each, and the gift for doing all three |
 | `js/jobs-cave.js`, `jobs-tree.js`, `jobs-dino.js`, `jobs-sky.js`, `jobs-reef.js`, `jobs-shop.js` | Each world's own jobs, such as the mine cart, hide and seek, raising a dino, tiptoeing past a storm, the dolphin ride and robot steps. `G.jobBot = true` plays a job by itself, for testing |
+| `js/calc.js` | Yo the Human Calculator: the math mini game, the people who need help, how the level finds itself (`MATH`), and the Calculator Suit |
 | `js/shop.js` | Yo Bucks, the Yo Shop, and the things only it sells |
 | `js/tesla.js` | The Tesla Model 3 and Model Y, and their light show |
 | `js/tesla-shape.js`, `cars/` | Their body shapes and painted details, made by `tools/cars/make.py` and `pack.py`. The `fit-*.json` files hold curves measured from photos of the real cars |
