@@ -4,6 +4,7 @@
 const ENERGY = {
   walk: .165, rest: .04, // lost each second. A full battery lasts about ten minutes of playing, the length of a day on the island.
   low: 25, half: .5, // below `low` he slows down, little by little, to `half` of his speed at zero
+  good: 45, fast: 1.17, // with at least `good` energy he runs this much faster. In between it fades, so the change is never a jump
   snack: 25, snackTop: 70, meal: 100, // a snack never fills more than snackTop. A cooked meal fills everything.
 };
 // Food small enough for his pocket, and how much each one gives.
@@ -11,8 +12,8 @@ const POCKET = { chocolate: 30, cookie: 25, banana: 25, apple: 25, mandarin: 25,
 (() => {
   const S = () => G.save, on = () => S().set.energy !== false, E = () => S().energy ?? 100, low = () => on() && E() < ENERGY.low, playing = () => G.mode === 'play' && !G.job && S().met, atHome = () => !G.inZone && G.insideHouse(G.P.pos);
   let chip, was = null, told = 0, yawn = 5, lean = 0;
-  // How fast he can walk right now, from .5 to 1. Jobs and glide courses always get his full speed.
-  G.tiredK = () => !low() || G.job || G.course ? 1 : lerp(ENERGY.half, 1, E() / ENERGY.low);
+  // How fast he can run right now: 1 is his plain speed. Jobs and glide courses always get exactly that.
+  G.tiredK = () => G.job || G.course ? 1 : low() ? lerp(ENERGY.half, 1, E() / ENERGY.low) : on() ? lerp(1, ENERGY.fast, sstep(ENERGY.low, ENERGY.good, E())) : ENERGY.fast;
   G.snackReady = () => low() && !!S().pocket && playing() && !G.P.car && !G.carry && !G.deep && !G.reef;
   const set = v => { S().energy = clamp(v, 0, 100); draw(); };
 
