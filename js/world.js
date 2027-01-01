@@ -17,8 +17,10 @@ const REGIONS = [
 // The two stores stand side by side. Their doors face the road (toward smaller z).
 const STORELOTS = { grocery: { x: 22, z: 77 }, walmart: { x: 45, z: 75 } };
 // Yo's rooms, measured from the middle of the house: x from, x to, z from, z to. The first one is the living room.
-const ROOMS = { main: [-6, 6, -5, 5], kitchen: [-14, -6, 0, 5], bath: [-14, -6, -5, 0], bed: [-7, .4, -12, -5], work: [.4, 8, -12, -5], elec: [6, 11.5, -5, 1.5] };
-const inRooms = (x, z, m = 0) => Object.values(ROOMS).some(r => x > r[0] - m && x < r[1] + m && z > r[2] - m && z < r[3] + m), inStore = (x, z, m = 0) => Object.values(STORELOTS).some(s => Math.abs(x - s.x) < 8.2 + m && Math.abs(z - s.z) < 6.4 + m), nearHouse = (x, z, m) => inRooms(x - PLACES.house.x, z - PLACES.house.z, m) || inStore(x, z, m);
+const ROOMS = { main: [-6, 6, -5, 5], kitchen: [-14, -6, 0, 5], bath: [-14, -6, -5, 0], bed: [-7, .4, -12, -5], work: [.4, 8, -12, -5], elec: [6, 11.5, -5, 1.5], tower: [-23.4, -14, 1.2, 8.4] };
+// The glass car tower behind the delivery room (js/carvana.js): its middle, and the ground it covers.
+const CARTOWER = { x: -18.8, z: -3.3, r: 4.5 }, inTower = (x, z, m = 0) => { const a = x - PLACES.house.x, b = z - PLACES.house.z; return a > -23.6 - m && a < -14 + m && b > -8 - m && b < 8.4 + m; };
+const inRooms = (x, z, m = 0) => Object.values(ROOMS).some(r => x > r[0] - m && x < r[1] + m && z > r[2] - m && z < r[3] + m), inStore = (x, z, m = 0) => Object.values(STORELOTS).some(s => Math.abs(x - s.x) < 8.2 + m && Math.abs(z - s.z) < 6.4 + m), nearHouse = (x, z, m) => inRooms(x - PLACES.house.x, z - PLACES.house.z, m) || inTower(x, z, m) || inStore(x, z, m);
 const ROAD = [[2, 58], [42, 58], [72, 42], [92, 14], [84, -22], [52, -44], [20, -48], [-22, -46], [-52, -30], [-60, 0], [-52, 32], [-30, 54]];
 const SIZE = 340, CELL = 2, GN = SIZE / CELL + 1, HALF = SIZE / 2, ROADW = 5.2;
 
@@ -86,7 +88,7 @@ function rawHeight(x, z) {
   const pk = Math.pow(sstep(60, 0, pd), 1.25); h += pk * (40 + (fbm(x * .07, z * .07, 3) - .5) * 26 * sstep(4, 22, pd));
   h = lerp(-9, h, land);
   const sd = Math.hypot(x - PLACES.screen.x, z - PLACES.screen.z); h = lerp(h, PLACES.screen.h, sstep(32, 15, sd));
-  const hx = x - PLACES.house.x, hz = z - PLACES.house.z, hd = Math.min(Math.max(Math.abs(hx), Math.abs(hz)), Math.max(Math.abs(hx + 1.25) - 4, Math.abs(hz + 3.5))); /* flat ground for the house and its rooms */ h = lerp(h, 4.2, sstep(17, 10, hd));
+  const hx = x - PLACES.house.x, hz = z - PLACES.house.z, hd = Math.min(Math.max(Math.abs(hx), Math.abs(hz)), Math.max(Math.abs(hx + 1.25) - 4, Math.abs(hz + 3.5))); /* flat ground for the house and its rooms */ h = lerp(h, 4.2, sstep(17, 10, hd)); h = lerp(h, 4.2, sstep(3.5, .5, Math.max(Math.abs(hx + 18.8) - 4.8, Math.abs(hz - .6) - 9))); /* and for the car tower */
   const cp = Math.hypot(x - PLACES.camp.x, z - PLACES.camp.z); h = lerp(h, 5, sstep(18, 9, cp));
   const pn = Math.hypot((x - PLACES.pond.x) * .85, z - PLACES.pond.z) + noise(x * .2, z * .2) * 3; h = lerp(h, .6, sstep(13, 6, pn));
   const tp = Math.hypot(x - PLACES.peak.x, z - PLACES.peak.z); if (tp < 7) h = lerp(h, 45, sstep(7, 4.5, tp));
@@ -111,7 +113,7 @@ function buildHeights() {
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
     const x = i * CELL - HALF, z = j * CELL - HALF; let h = rawHeight(x, z), best = 1e9, by = 0;
     for (const p of roadPts) { const q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < best) { best = q; by = p.y; } }
-    let d = Math.sqrt(best); h = lerp(h, by, sstep(ROADW + 9, ROADW + 1, d));
+    let d = Math.sqrt(best); h = lerp(h, by, sstep(ROADW + 9, ROADW + 1, d)); if (inTower(x, z, 2)) h = Math.min(h, 4.2); // no grass through the car tower's floor
     let pd = 1e9; for (const p of pathPts) pd = Math.min(pd, Math.hypot(p.x - x, p.z - z));
     RD[gi(i, j)] = Math.min(d, pd + ROADW - 1.9); H[gi(i, j)] = h;
   }
@@ -282,7 +284,7 @@ function buildPlants() {
     return !used.some(u => (u[0] - x) ** 2 + (u[1] - z) ** 2 < u[2] * u[2]);
   };
   const slope = (x, z) => Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) / 2;
-  const put = (k, x, z, s, gap) => { const gone = inStore(x, z, 3) || inStore(x, z + 7, 3); spots[k].push([x, gone ? -90 : heightAt(x, z) - .08, z, s, r() * 6.28]); used.push([x, z, gap]); if (gone) return; const T = { oak: [.45, 4.5], pine: [.42, 5], snowpine: [.42, 5], palm: [.32, 5], cactus: [.42, 3], rock: [1, 1], redrock: [1, 1] }[k]; if (T) G.addCol({ x, z, r: T[0] * s, y0: -9, y1: heightAt(x, z) + T[1] * s, nostand: k !== 'rock' && k !== 'redrock', tree: k }); };
+  const put = (k, x, z, s, gap) => { const gone = inStore(x, z, 3) || inStore(x, z + 7, 3) || inTower(x, z, 2.5) || inTower(x, z - 4, 1); spots[k].push([x, gone ? -90 : heightAt(x, z) - .08, z, s, r() * 6.28]); used.push([x, z, gap]); if (gone) return; const T = { oak: [.45, 4.5], pine: [.42, 5], snowpine: [.42, 5], palm: [.32, 5], cactus: [.42, 3], rock: [1, 1], redrock: [1, 1] }[k]; if (T) G.addCol({ x, z, r: T[0] * s, y0: -9, y1: heightAt(x, z) + T[1] * s, nostand: k !== 'rock' && k !== 'redrock', tree: k }); };
   for (let n = 0; n < 5200; n++) {
     const x = (r() - .5) * 290, z = (r() - .5) * 290, h = heightAt(x, z); if (h < 1 || slope(x, z) > .62) continue; const s = .8 + r() * .55;
     const wood = Math.hypot(x + 86, z + 20), can = Math.hypot(x - 96, z - 10), beach = Math.hypot(x + 62, z - 86), pk = Math.hypot(x - 12, z + 96), w = r();
@@ -306,7 +308,7 @@ function buildPlants() {
   const flower = c => { const f = new Build(); for (let i = 0; i < 3; i++) { const x = (i - 1) * .3, z = (i % 2) * .25, h = .4 + i * .08; f.box(.04, h, .04, '#4d9c45', x, h / 2, z); for (let p = 0; p < 5; p++) f.box(.13, .05, .1, c, x + Math.cos(p * 1.257) * .1, h, z + Math.sin(p * 1.257) * .1, { ry: -p * 1.257 }); f.box(.09, .08, .09, '#ffd84a', x, h + .02, z); } return f.geo(); };
   const flowers = ['#ff6f91', '#ffffff', '#8f7bff', '#ff9f43'].map(flower), patches = new Map();
   G.patches = [];
-  const drop = (geo, key, x, z, s) => { if (nearHouse(x, z, .5)) { r(); return; } const cx = Math.floor(x / 34), cz = Math.floor(z / 34), k = key + cx + '_' + cz; if (!patches.has(k)) patches.set(k, { geo, cx, cz, L: [] }); patches.get(k).L.push([x, heightAt(x, z) - .02, z, s, r() * 6.28]); };
+  const drop = (geo, key, x, z, s) => { if (nearHouse(x, z, .5) || inTower(x, z - 3.6)) { r(); return; } const cx = Math.floor(x / 34), cz = Math.floor(z / 34), k = key + cx + '_' + cz; if (!patches.has(k)) patches.set(k, { geo, cx, cz, L: [] }); patches.get(k).L.push([x, heightAt(x, z) - .02, z, s, r() * 6.28]); };
   for (let n = 0; n < 15000; n++) {
     const x = (r() - .5) * 270, z = (r() - .5) * 270, h = heightAt(x, z); if (h < 2.1 || h > 13 || roadDist(x, z) < ROADW + .6 || slope(x, z) > .5) continue;
     if (Math.hypot(x - 96, z - 10) < 50 || Math.hypot(x, z + 16) < 15 || (Math.abs(x + 14) < 6.5 && Math.abs(z - 34) < 6)) continue;
