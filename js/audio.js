@@ -53,6 +53,11 @@ VO.ready = fetch('voice/lines.json', { cache: 'no-cache' }).then(r => r.json()).
 G.voicePre = (...g) => { if (VO.at) for (const p of new Set(Object.values(VO.at).map(a => a[0]))) if (g.some(n => p.replace(/-\d+$/, '') === n)) packLoad(p); };
 const findLines = text => { if (!VO.at) return null; const out = []; for (const s of G.sentences(text)) { const a = VO.at[G.lineKey(s)]; if (a) { out.push([a, .16]); continue; } const c = s.split(/,\s*/), L = c.map((x, i) => VO.at[G.lineKey(x) + (i < c.length - 1 ? ',' : '')]); if (c.length < 2 || L.some(x => !x)) return null; L.forEach((x, i) => out.push([x, i < L.length - 1 ? .05 : .16])); } return out.length ? out : null; };
 const decode = b => new Promise((ok, no) => { const p = ac.decodeAudioData(b, ok, no); p?.catch?.(no); });
+// Recorded noises in sounds/ (tools/voice/sounds.py makes them). Loudness 0 only gets the noise ready. Gives back a way to stop it.
+const NOISE = {}; G.noise = (name, vol) => {
+  const o = { stop() { o.off = 1; try { o.s?.stop(); } catch (e) { } } }; if (!ac) return o; const L = NOISE[name] || (NOISE[name] = fetch(`sounds/${name}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(decode).catch(() => { delete NOISE[name]; return null; })), t0 = ac.currentTime;
+  if (vol) L.then(b => { if (!b || o.off || !G.save.set.sound || ac.currentTime - t0 > .6) return; const s = o.s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(master); s.start(); }); return o;
+};
 const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
 // Plays a recorded line. Gives back false when it can't, so the phone's voice can take over.
 async function playLine(text, vol = 1, own = true) {

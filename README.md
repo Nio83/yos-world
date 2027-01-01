@@ -68,6 +68,8 @@ After changing or adding a line:
 2. `python tools/voice/record.py MODEL VOICES CLIPS` records the new ones and packs them.
 3. `python tools/voice/check.py WHISPER` listens to the clips and lists any that sound wrong.
 
+`python tools/voice/sounds.py MODEL VOICES` makes the noises in `sounds/`: the calculator heaving, and his computer voice.
+
 Progress is saved in the browser under `yo-signal-v1`.
 
 three.js 0.170 is MIT licensed and kept in `vendor/`. The red Ferrari is a lighter copy of the 458 Italia model by vicent091036 that ships with the three.js car example.

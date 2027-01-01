@@ -133,7 +133,7 @@
     if (o.k === 'coin') { o.dead = true; if (o.main) R.got++; chime(); coin(1, o); return; }
     if (o.k === 'ring') { o.done = 1; got(o); coin(2, o); R.boost = 1; if (!R.auto) hiss(.35, .1, 2400); return; }
     if (o.k === 'pal') { o.dead = true; got(o); coin(5, o); if (!R.auto) { pop('SAVED!'); G.sfx('right'); G.speak(pick(['Thank you!', 'You saved me!', 'Woo hoo!'])); } return; }
-    if (o.k === 'num') { const q = o.q; q.done = 1; R.O.forEach(k => { if (k.q === q && k !== o) k.dead = true; }); const ok = o.v === q.ok; o.dead = true; if (ok) { got(o); coin(5, o); if (!R.auto) G.sfx('right'); } else if (!R.auto) { G.sfx('wrong'); G.speak(`${q.a} times ${q.b} is ${q.ok}.`); } if (!R.auto) { graded(q, ok); q.show = 2; q.right = ok; askShow(); } return; }
+    if (o.k === 'num') { const q = o.q; q.done = 1; R.O.forEach(k => { if (k.q === q && k !== o) k.dead = true; }); const ok = o.v === q.ok; o.dead = true; if (ok) { got(o); coin(5, o); if (!R.auto) { G.sfx('right'); G.speak(G.silly()); } } else if (!R.auto) { G.sfx('wrong'); G.speak(`${q.a} times ${q.b} is ${q.ok}.`); } if (!R.auto) { graded(q, ok); q.show = 2; q.right = ok; askShow(); } return; }
     if (o.k === 'rock') { o.dead = true; oops(o); if (!R.auto) burst(o.x, o.y, o.z, 12, 1, ['#a99cc4', '#7d6fa3']); }
   }
   // The button: one tap sends a star to the nearest rock ahead of the ship.
@@ -245,7 +245,7 @@
       box.innerHTML = `<div class="hopqc">${row()}</div><p>Fill up your fuel!</p><b class="hopq">${q.a} × ${q.b} = <span>?</span></b><div class="hoprows"></div><div class="hoppicks">${q.picks.map(v => `<button>${v}</button>`).join('')}</div><button class="hopstop">Stop here</button>`; box.classList.add('on'); G.speak(`What is ${q.a} times ${q.b}?`); const B = [...box.querySelectorAll('.hoppicks button')], good = B[q.picks.indexOf(q.ok)];
       const close = ok => { shut = true; good.className = 'yes'; B.forEach(b => { if (b !== good) b.classList.add('off'); }); box.querySelector('span').textContent = q.ok; cells[at] = ok ? 'full' : 'miss'; box.querySelector('.hopqc').innerHTML = row(); };
       B.forEach((b, i) => tapOn(b, () => {
-        if (shut || !live() || b.className) return; tries++; if (q.picks[i] === q.ok) { graded(q, tries === 1); got++; close(true); G.sfx('right'); buzz(15); later(next, .9); }
+        if (shut || !live() || b.className) return; tries++; if (q.picks[i] === q.ok) { graded(q, tries === 1); got++; close(true); G.sfx('right'); buzz(15); { const s = G.silly(); box.querySelector('p').textContent = s; G.speak(s); } later(next, 2.1); }
         else if (tries === 1) { b.className = 'no'; G.sfx('wrong'); const r = box.querySelector('.hoprows'); r.innerHTML = `<div style="--n:${q.b};--h:${q.a > 7 ? 2.7 : 1.6}">${'<u></u>'.repeat(q.a * q.b)}</div><small>${q.a} rows of ${q.b}. Count and try again.</small>`; r.classList.add('on'); G.speak(`Try again. ${q.a} rows of ${q.b}.`); }
         else { graded(q, false); close(false); G.sfx('wrong'); G.speak(`${q.a} times ${q.b} is ${q.ok}.`); later(next, 2.6); }
       })); tapOn(box.querySelector('.hopstop'), () => { if (live()) { G.sfx('click'); G.hush(); finish(false); } });
