@@ -24,6 +24,7 @@ Everything Yo is asked lives in `js/lessons.js`: routines, rescues, feelings, sh
 | `js/ski.js` | Peak Ski, the downhill ski run from the top of Signal Peak |
 | `js/portals.js` | The glowing portals that fill the arches (cave, dino valley, speedway, Peak Ski, Star Hop). Walking in takes him there |
 | `js/rooms.js` | The rooms of Yo's house: kitchen (fridge, stove, `FOODS`, `MEALS`), bathroom, bedroom, work room (picture maker), electrical room (light switches, wire board) |
+| `js/energy.js` | Yo's energy (`ENERGY`), the snack in his pocket (`POCKET`), eating, and walking slower when he is tired |
 | `js/stores.js` | The Big Big Grocery and Walmart: carts, shelves, the shopping list, checkout with Yo Bucks, toys sold only there, and watches |
 | `js/race.js` | Yo Speedway: four race tracks for his own cars, with friends to race, best laps and free driving |
 | `js/cave.js` | The cave at the foot of Signal Peak, with chests, crystals and secrets |

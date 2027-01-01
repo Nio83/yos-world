@@ -82,7 +82,8 @@ function updatePlayer(dt) {
   if (m && G.doing?.only) G.doing.act();
   if (P.sitting) { w.pose = P.sitting.pose || 'sit'; if (m) G.stand(); else P.sitting.ride?.(dt); if (!P.sitting) G.ui.refresh(); w.g.position.copy(p); w.g.position.y -= .28; w.g.rotation.y = P.yaw; w.sp = 0; G.animPerson(w, dt); P.blob.visible = false; return; }
   const water = G.inZone ? null : waterAt(p.x, p.z); P.swim = water != null && p.y < water - .55;
-  const top = P.swim ? 4.6 : P.glide ? 11 : 8.6; P.sp = damp(P.sp, m * top, m ? 9 : 13, dt); if (P.sp < .05) P.sp = 0;
+  const top = P.swim ? 4.6 : P.glide ? 11 : 8.6 * (P.ground ? G.tiredK() : Math.max(.8, G.tiredK())); // tired legs are slower, but he can still jump over things
+  P.sp = damp(P.sp, m * top, m ? 9 : 13, dt); if (P.sp < .05) P.sp = 0;
   if (m) { P.yaw += angDiff(P.yaw, Math.atan2(dirx, dirz)) * (1 - Math.exp(-13 * dt)); P.dx = dirx; P.dz = dirz; }
   const ox = p.x, oz = p.z; p.x += (P.dx || 0) * P.sp * dt; p.z += (P.dz || 0) * P.sp * dt;
   if (!G.inZone) { const f0 = heightAt(ox, oz), f1 = heightAt(p.x, p.z), run = Math.hypot(p.x - ox, p.z - oz); if (P.ground && run > .001 && (f1 - f0) / run > 1.7 && f1 > p.y + .05) { p.x = ox; p.z = oz; const nx = heightAt(ox + .5, oz) - heightAt(ox - .5, oz), nz = heightAt(ox, oz + .5) - heightAt(ox, oz - .5), nl = Math.hypot(nx, nz) || 1, dot = ((P.dx || 0) * nx + (P.dz || 0) * nz) / nl; p.x += ((P.dx || 0) - nx / nl * dot) * P.sp * dt * .8; p.z += ((P.dz || 0) - nz / nl * dot) * P.sp * dt * .8; }
