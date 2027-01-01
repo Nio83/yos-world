@@ -12,17 +12,18 @@ const MEALS = {
   cheesy: { n: 'Grilled cheese', pic: '🥪', of: ['bread', 'cheese'] }, pancakes: { n: 'Pancakes', pic: '🥞', of: ['flour', 'egg', 'milk'] }, salad: { n: 'Fruit salad', pic: '🥗', of: ['mandarin', 'apple', 'banana'], cold: 1 }, cocoa: { n: 'Hot chocolate', pic: '☕', of: ['chocolate', 'milk'] },
   spaghetti: { n: 'Spaghetti', pic: '🍝', of: ['pasta', 'tomato'] }, pizza: { n: 'Pizza', pic: '🍕', of: ['flour', 'tomato', 'cheese'] }, eggs: { n: 'Fried eggs', pic: '🍳', of: ['egg', 'bread'] }, sundae: { n: 'Ice cream sundae', pic: '🍨', of: ['icecream', 'chocolate', 'strawberry'], cold: 1 },
 };
-const ROOMNAMES = { main: 'Living room', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', work: 'Work room', elec: 'Electrical room' };
-const LAMPS = { main: [5.7, 2.75, -4.75], kitchen: [-7.2, 2.6, .25], bath: [-13.2, 2.6, -4.75], bed: [-5.2, 2.55, -11.75], work: [6.6, 2.6, -11.75], elec: [6.6, 2.6, -4.75] }; // on the back wall, out of the way of the view
+const ROOMNAMES = { main: 'Living room', kitchen: 'Kitchen', bath: 'Bathroom', bed: 'Bedroom', work: 'Work room', elec: 'Electrical room', tower: 'Car tower' };
+const LAMPS = { main: [5.7, 2.75, -4.75], kitchen: [-7.2, 2.6, .25], bath: [-13.2, 2.6, -4.75], bed: [-5.2, 2.55, -11.75], work: [6.6, 2.6, -11.75], elec: [6.6, 2.6, -4.75], tower: [-15.2, 2.9, 1.45] }; // on the back wall, out of the way of the view
 const roomAt = p => { const x = p.x - PLACES.house.x, z = p.z - PLACES.house.z; for (const k in ROOMS) { const r = ROOMS[k]; if (x > r[0] && x < r[1] && z > r[2] && z < r[3]) return k; } return null; };
 const roomSave = () => { const S = G.save, R = S.rooms || (S.rooms = {}); R.off = R.off || {}; R.art = R.art || []; R.made = R.made || {}; S.pantry = S.pantry || { apple: 2, milk: 1, egg: 2, bread: 2, cheese: 1, mandarin: 2 }; return R; };
 
 // Things he put down before there were rooms. Gifts standing in a new wall go back to his bag. A brick building slides over to the nearest free ground.
-G.makeRoomForRooms = () => {
-  const R = roomSave(), S = G.save, P = PLACES.house; if (R.moved) return; R.moved = 1; const inMain = o => Math.abs(o.x - P.x) < 6 && Math.abs(o.z - P.z) < 5;
-  for (const o of S.world.slice()) if (GIFTS[o.id] && nearHouse(o.x, o.z, GIFTS[o.id].r * .75) && !inMain(o)) { S.world.splice(S.world.indexOf(o), 1); S.bag.push({ ...o }); }
+G.makeRoomForRooms = () => { const R = roomSave(); if (!R.moved) { R.moved = R.tower = 1; clearLot(nearHouse); } if (!R.tower) { R.tower = 1; clearLot(inTower); } }; // the car tower came later
+const clearLot = taken => {
+  const S = G.save, P = PLACES.house, inMain = o => Math.abs(o.x - P.x) < 6 && Math.abs(o.z - P.z) < 5;
+  for (const o of S.world.slice()) if (GIFTS[o.id] && taken(o.x, o.z, GIFTS[o.id].r * .75) && !inMain(o)) { S.world.splice(S.world.indexOf(o), 1); S.bag.push({ ...o }); }
   const B = []; for (let n = 0; n + 3 < (S.bricks?.length || 0); n += 4) B.push(S.bricks.slice(n, n + 4)); const at = new Map(B.map(q => [q.slice(0, 3).join(), q])), seen = new Set();
-  for (const q of B) { if (seen.has(q) || !nearHouse(q[0] + .5, q[1] + .5, .7)) continue; const L = [], W = [q]; seen.add(q); while (W.length) { const c = W.pop(); L.push(c); for (let x = -1; x < 2; x++) for (let z = -1; z < 2; z++) for (let y = -1; y < 2; y++) { const o = at.get([c[0] + x, c[1] + z, c[2] + y].join()); if (o && !seen.has(o)) { seen.add(o); W.push(o); } } }
+  for (const q of B) { if (seen.has(q) || !taken(q[0] + .5, q[1] + .5, .7)) continue; const L = [], W = [q]; seen.add(q); while (W.length) { const c = W.pop(); L.push(c); for (let x = -1; x < 2; x++) for (let z = -1; z < 2; z++) for (let y = -1; y < 2; y++) { const o = at.get([c[0] + x, c[1] + z, c[2] + y].join()); if (o && !seen.has(o)) { seen.add(o); W.push(o); } } }
     const low = Math.min(...L.map(c => c[2])), foot = L.filter(c => c[2] === low), mine = new Set(L), fits = (dx, dz) => { let lo = 99, hi = -99; for (const c of foot) { const x = c[0] + dx + .5, z = c[1] + dz + .5, h = heightAt(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); if (h < 1.5 || waterAt(x, z) != null || roadDist(x, z) < ROADW + 1) return null; } if (hi - lo > .8) return null; const dy = Math.round(hi / BH) - low; for (const c of L) { if (nearHouse(c[0] + dx + .5, c[1] + dz + .5, 1.5)) return null; const o = at.get([c[0] + dx, c[1] + dz, c[2] + dy].join()); if (o && !mine.has(o)) return null; } return [dx, dz, dy]; };
     let to = null; for (let r = 1; r < 45 && !to; r++) for (let a = 0; a < 24 && !to; a++) to = fits(Math.round(Math.cos(a * .2618) * r), Math.round(Math.sin(a * .2618) * r)); if (!to) continue; for (const c of L) at.delete(c.slice(0, 3).join()); for (const c of L) { c[0] += to[0]; c[1] += to[1]; c[2] += to[2]; at.set(c.slice(0, 3).join(), c); } }
   if (B.length) S.bricks = B.flat();
@@ -42,7 +43,7 @@ G.roomWalls = ({ b, box, col, wall, trim, HT }) => {
     if (to > x) put(to - x, h, (to + x) / 2, h / 2); solid(s, to);
   };
   run(false, -6, -5, 5, HT, [[3.2, 1.7, 'door'], [-2.7, 1.6, 'door']]); run(false, 6, -5, 5, HT, [[-2.7, 1.6, 'door'], [3.3, 1.8, 'win']]); run(true, -5, -6, 6, HT, [[-4.75, 1.6, 'door'], [4.85, 1.6, 'door']]);
-  run(false, -14, -5, 5, H, [[2.6, 1.9, 'win'], [-3.6, 1.1, 'win']]); run(true, 5, -14, -6, H, [[-10, 2, 'win']]); run(true, 0, -14, -6, H); run(true, -5, -14, -6, H);
+  run(false, -14, -5, 5, H, [[3.3, 1.7, 'door']]); run(true, 5, -14, -6, H, [[-10, 2, 'win']]); run(true, 0, -14, -6, H); run(true, -5, -14, -6, H);
   run(false, -7, -12, -5, H, [[-7.4, 1.7, 'win']]); run(true, -12, -7, 8, H, [[-3.1, 1.5, 'win'], [4.2, 2.2, 'win']]); run(false, .4, -12, -5, H); run(false, 8, -12, -5, H, [[-7.6, 1.8, 'win']]);
   run(true, -5, 6, 11.5, H); run(false, 11.5, -5, 1.5, H); run(true, 1.5, 6, 11.5, H);
   // floors
@@ -52,7 +53,7 @@ G.roomWalls = ({ b, box, col, wall, trim, HT }) => {
 };
 G.roomRoof = rb => { // flat roofs with a rim; they hide together with the big roof when he is inside
   const slab = (x0, x1, z0, z1) => { const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2; rb.box(w + .5, .16, d + .5, '#f0573f', x, 3.13, z).box(w + .7, .3, .22, '#d94530', x, 3.22, z0 - .25).box(w + .7, .3, .22, '#d94530', x, 3.22, z1 + .25).box(.22, .3, d + .7, '#d94530', x0 - .25, 3.22, z).box(.22, .3, d + .7, '#d94530', x1 + .25, 3.22, z); };
-  slab(-14, -6.4, -5, 5); slab(-7, 8, -12, -5.35); slab(6.4, 11.5, -5, 1.5);
+  slab(-14, -6.4, -5, 5); slab(-7, 8, -12, -5.35); slab(6.4, 11.5, -5, 1.5); G.towerRoof(rb);
 };
 
 // ---------- What stands in the rooms ----------
@@ -98,14 +99,14 @@ G.initRooms = () => {
   f.rbox(.16, 1.5, 2.2, .04, '#23304f', 11.28, 1.55, -1.6); KEYC.slice(0, 4).forEach((c, i) => { const z = [-2.3, -1.9, -1.4, -.9][i]; f.cyl(.07, .07, .06, 10, c, 11.18, 2.05, z, { rz: Math.PI / 2 }).cyl(.07, .07, .06, 10, c, 11.18, 1.05, z + (i % 2 ? .1 : -.1), { rz: Math.PI / 2 }).box(.03, .95, .05, c, 11.17, 1.55, z, { rx: i % 2 ? -.1 : .1 }); });
   f.rbox(1.1, 1.2, .8, .06, '#3f8f5a', 7, .6, .9).rbox(.9, .1, .82, .03, '#2f6d45', 7, .9, .9).rbox(.5, .3, .02, .01, '#ffd23f', 7, .5, .49).rbox(.6, .06, 1.6, .02, '#ffd23f', 10.4, .04, -1.6); col(7, .9, .55, .4, 1.3);
   const lever = new THREE.Group(), lb = new Build(); lb.box(.08, .5, .08, '#c9d0e4', 0, .25, 0).ball(.12, 2, '#e8313a', 0, .55, 0); lever.add(lb.mesh()); lever.position.set(10.3, 1.4, -4.6); g.add(lever); f.rbox(.5, .9, .16, .04, '#23262f', 10.3, 1.45, -4.76);
-  const sw = {}; Object.keys(ROOMS).forEach((k, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.34, .2, .1), new THREE.MeshBasicMaterial()); m.position.set(8.7 + (i % 2 ? .32 : -.32), 2 - Math.floor(i / 2) * .5, -4.6); g.add(m); sw[k] = m; });
+  const sw = {}; Object.keys(ROOMS).forEach((k, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.34, .2, .1), new THREE.MeshBasicMaterial()); m.position.set(8.7 + (i % 2 ? .32 : -.32), 2.02 - Math.floor(i / 2) * .4, -4.6); g.add(m); sw[k] = m; });
   thing(8.6, -3.7, 1.4, 'Light switches', 'bolt', () => { face(8.7, -4.8); G.ui.breakers(); }); thing(10.35, -3.7, .95, () => allOff() ? 'Power on' : 'Power off', 'bolt', () => { face(10.3, -4.8); G.act1('reach', .6); const off = !allOff(); for (const k in ROOMS) R.off[k] = off; tone(off ? 220 : 90, .7, 'sawtooth', 0, .1, off ? 45 : 240); G.puff(HX + 10.3, y + 1.8, HZ - 4.4, [0xffe23d, 0xffffff], 12, { s: 3 }); showLights(); G.speak(off ? 'Lights out! It is dark in here.' : 'Power is on!'); G.ui.refresh(); }); thing(10.4, -1.6, 1.4, 'Fix the wires', 'wheel', () => { face(11.3, -1.6); G.ui.wires(); });
   const allOff = () => Object.keys(ROOMS).every(k => R.off[k]);
   // The ceiling lamps, one in each room
   const lamps = {}; for (const k in LAMPS) { const [x, yy, z] = LAMPS[k], m = new THREE.Mesh(new THREE.SphereGeometry(.2, 14, 10, 0, 6.3, 0, 1.7), new THREE.MeshBasicMaterial()); m.position.set(x, yy, z); g.add(m); lamps[k] = m; f.cyl(.21, .21, .05, 16, '#8d97ab', x, yy - .02, z); }
   const solid = f.mesh(); g.add(hi.mesh(G.mats.see), solid, glass.mesh(G.mats.metal, false));
   // Colored lights along the edge of the roof: he earns them at the wire board
-  const N = 108, bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.13, 8, 6), new THREE.MeshBasicMaterial(), N), M = new THREE.Matrix4(), path = [[-14.3, 5.3], [-6.7, 5.3], [-6.7, 5.75], [6.7, 5.75], [6.7, 1.8], [11.8, 1.8], [11.8, -5.3], [8.3, -5.3], [8.3, -12.3], [-7.3, -12.3], [-7.3, -5.3], [-14.3, -5.3], [-14.3, 5.3]], len = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1])), tot = len.reduce((a, c) => a + c); bulbs.position.copy(g.position); G.island.add(bulbs); bulbs.frustumCulled = false; for (let i = 0; i < N; i++) { let d = i / N * tot, s = 0; while (d > len[s]) d -= len[s++]; const a = path[s], b2 = path[s + 1], k = d / len[s]; bulbs.setMatrixAt(i, M.makeTranslation(lerp(a[0], b2[0], k), s >= 2 && s < 4 ? 3.1 : 2.95, lerp(a[1], b2[1], k))); }
+  const N = 132, bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.13, 8, 6), new THREE.MeshBasicMaterial(), N), M = new THREE.Matrix4(), path = [[-23.7, 8.75], [-13.7, 8.75], [-13.7, 5.3], [-6.7, 5.3], [-6.7, 5.75], [6.7, 5.75], [6.7, 1.8], [11.8, 1.8], [11.8, -5.3], [8.3, -5.3], [8.3, -12.3], [-7.3, -12.3], [-7.3, -5.3], [-14.3, -5.3]], len = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1])), tot = len.reduce((a, c) => a + c); bulbs.position.copy(g.position); G.island.add(bulbs); bulbs.frustumCulled = false; for (let i = 0; i < N; i++) { let d = i / N * tot, s = 0; while (d > len[s]) d -= len[s++]; const a = path[s], b2 = path[s + 1], k = d / len[s]; bulbs.setMatrixAt(i, M.makeTranslation(lerp(a[0], b2[0], k), s < 2 ? 3.45 : s >= 4 && s < 6 ? 3.1 : 2.95, lerp(a[1], b2[1], k))); }
   const c = new THREE.Color(); let bt = 0; const paintBulbs = () => { for (let i = 0; i < N; i++) { const on = i / N < (R.glow || 0) / 3; c.set(KEYC[(i + Math.floor(G.t * 1.5)) % 8]); if (!on) c.set('#59607a'); bulbs.setColorAt(i, c); } bulbs.instanceColor.needsUpdate = true; };
   const showLights = G.showLights = () => { for (const k in lamps) { lamps[k].material.color.set(R.off[k] ? '#4a4f5e' : '#fff3c4'); sw[k].material.color.set(R.off[k] ? '#e8313a' : '#4fcf6a'); } lever.rotation.x = allOff() ? 2.5 : .35; paintBulbs(); G.persist(); }; showLights();
   G.ticks.push(dt => { const pm = G.homePics?.m; if (pm) pm.visible = G.P.pos.z > HZ - 5; bulbs.visible = !!R.glow && !R.off.glow && G.houseRoof.visible; bt -= dt; if (bt < 0) { bt = .66; if (R.glow) paintBulbs(); if (G.P.sitting?.bath) { const p = G.P.pos; G.puff(p.x + Math.random() * 1.4 - .4, p.y + .5, p.z + Math.random() - .5, [0xffffff, 0xd8f4ff, 0xffd8f0], 3, { s: .6, up: 1.2, g: -1, l: 1.6 }); tone(500 + Math.random() * 500, .08, 'sine', 0, .03, 1200); } } });
